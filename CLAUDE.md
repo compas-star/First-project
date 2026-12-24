@@ -679,6 +679,15 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   and wind lost. 'finish' and 'back' light up yellow at their moment, the others the player must read.
   Tool `shouts [fights] [seed]` (env MODE silent,smart,random); equal men: in time 75% wins, silent 50%, random 31%. In a career fight the graphics and
   language buttons are hidden (the language one reloads the page).
+- **Break between rounds** (`rest.ts`, screen = the `#round` card in main.ts; user agreed on condition that the fight's
+  mechanics stay as they are: a choice only mends his condition or moves his ordinary parameters for one round). Career
+  fights of our own man with rounds (`restOn`): the card waits for a choice, no timer: Отдышаться / Лёд и полотенце / Разозлить /
+  Подсказать, куда бить (legs, body, head). What it gives depends on his `shape` at the bell (the bars shown) and, for a tip, on the
+  other man's; of him only signs are shown (`looks`). The other corner picks too (`rivalRest`, sensible 60%). Traits: hothead,
+  lazy, loyal; Тимоха as cutman = better ice; Николаич as mentor names the weak spot. Tool `rest [fights] [seed]` starts at the break
+  with both men battered at random (EACH=1 = one JSON line a fight, every choice on the same fight). 201 fights, equal men: each choice
+  48-50% on average, a wrong tip 36%, nothing 39%, random ~47%, the choice by `bestRest` 57%. The first version had
+  "Отдышаться" best nearly always (64%): measure again after any change.
 - **Quick start** (`first.ts`, screens in main.ts; user: a quick start for newcomers): the first visit
   (`isNewcomer`: no `arena-*` data; `arena-first-v1` = 'new' until the first fight is over or skipped, then '1') shows a title
   card (`#first`: Fight / language / Skip), then our man of the career against Вася Кабан in the alley. The fight stands

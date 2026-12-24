@@ -71,9 +71,9 @@ export function bestRest(f: Fighter): { id: RestId; spot?: Spot } {
   const he = shape(f.enemy);
   const spot = weakSpot(f.enemy) ?? undefined;
   const score: Record<RestId, number> = {
-    breath: me.wind * 1.1 - 0.35 + me.body * 0.2,
+    breath: me.wind * 1.1 - 0.35 + me.body * 0.1,
     ice: me.head * 0.9 + me.legs * 0.8,
-    fire: 0.45 - me.wind * 0.6 - me.head * 0.6,
+    fire: 0.6 - me.wind * 0.8 - me.head * 0.6,
     tip: spot ? 0.12 + he[spot] * 0.5 : 0,
   };
   const id = (Object.keys(score) as RestId[]).sort((a, b) => score[b] - score[a])[0];
@@ -98,7 +98,7 @@ export function applyRest(sim: Sim, f: Fighter, id: RestId | null, me: Shape, he
   if (id === 'breath') {
     p.cardio = (p.cardio ?? 1) * (1 + (has('lazy') ? 0.4 : 0.3) * tired);
     f.wear *= 1 - 0.7 * tired;
-    f.bodyHurt *= 0.8;
+    f.bodyHurt *= 1 - 0.5 * tired;
     f.stamina = 1 - 0.5 * f.bodyHurt - 0.35 * f.wear;
   } else if (id === 'ice') {
     const k = o.cutman ? 1.4 : 1;
@@ -110,12 +110,12 @@ export function applyRest(sim: Sim, f: Fighter, id: RestId | null, me: Shape, he
     p.skill *= 1 + 0.2 * k * me.head;
     f.stamina -= 0.05;
   } else if (id === 'fire') {
-    p.strength *= has('hothead') ? 1.3 : 1.2;
+    p.strength *= has('hothead') ? 1.36 : 1.26;
     p.aggression = Math.min(1, p.aggression + 0.08);
     p.skill *= 1 - (has('hothead') ? 0.4 : 0.25) * me.head;
     p.cardio = (p.cardio ?? 1) * (1.05 - 0.4 * tired);
   } else if (id === 'tip' && spot) {
-    p.strength *= right ? 1.12 + (has('loyal') ? 0.65 : 0.5) * he[spot] : 0.85;
+    p.strength *= right ? 1.16 + (has('loyal') ? 0.75 : 0.6) * he[spot] : 0.85;
     const plan = [...(p.roundPlan ?? [])];
     while (plan.length < sim.round) plan.push('auto');
     plan[sim.round - 1] = SPOTS[spot].plan;

@@ -16,6 +16,9 @@ let lastWrite = 0;
 export let cloudAt = 0;
 export let cloudState: 'off' | 'on' | 'error' = 'off';
 
+/** The question whether there is a cloud here has been answered. */
+export let cloudChecked = false;
+
 /** Connects to the store once; true if this view can keep a cloud copy. */
 export function cloudInit(): Promise<boolean> {
   ready ??= (async () => {
@@ -37,6 +40,8 @@ export function cloudInit(): Promise<boolean> {
     } catch {
       cloudState = 'error';
       return false;
+    } finally {
+      cloudChecked = true;
     }
   })();
   return ready;

@@ -2793,3 +2793,105 @@ body.first #labels {
     box-shadow: 0 0 0 4px #fff, 0 10px 0 #000;
   }
 }
+
+/* The main menu: the title, a few big buttons, a fight going on behind. */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  background: #0b0a10;
+  color: #ffd23f;
+  font: 700 22px/1 monospace;
+  letter-spacing: 0.2em;
+}
+#menu {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(48px, env(safe-area-inset-top, 0px)) 16px max(28px, env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: linear-gradient(rgba(8, 6, 14, 0.75), rgba(8, 6, 14, 0.1) 38%, rgba(8, 6, 14, 0.85) 78%);
+}
+#menu[hidden],
+.menu-list[hidden] {
+  display: none;
+}
+.menu-title {
+  font: 400 26px/1.4 'Press Start 2P', monospace;
+  text-align: center;
+  color: #ffd23f;
+  text-shadow: 3px 3px 0 #ff3d7f, 6px 6px 0 #000;
+}
+.menu-list {
+  width: min(380px, 100%);
+  display: grid;
+  gap: 10px;
+}
+.menu-list button {
+  min-height: 52px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 12px/1.4 'Press Start 2P', monospace;
+  text-align: left;
+  color: #f4eefc;
+  border: 3px solid #000;
+  border-radius: 0;
+  background: #26212b;
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.12), inset -3px -3px 0 rgba(0, 0, 0, 0.45), 0 4px 0 #000;
+}
+.menu-list button.primary {
+  background: #ffd23f;
+  color: #1b1206;
+}
+.menu-list button:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+.menu-list small {
+  font: 500 14px/1.2 'Pixelify Sans', sans-serif;
+  text-align: right;
+  opacity: 0.8;
+}
+.setrow {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  align-items: center;
+  gap: 10px;
+  font: 500 17px/1.2 'Pixelify Sans', sans-serif;
+  color: #f4eefc;
+}
+.setrow button {
+  justify-content: center;
+  font-size: 10px;
+}
+.menu-list .ver {
+  padding: 8px;
+  text-align: center;
+  font: 500 14px/1 'Pixelify Sans', sans-serif;
+  color: #a79bb8;
+}
+body.menu .hud,
+body.menu .dock,
+body.menu #labels,
+body.menu #moment,
+body.menu #btnRec {
+  display: none !important;
+}
+#career .backup {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  margin: 8px 0;
+  border: 3px solid #000;
+  background: #2a2433;
+}

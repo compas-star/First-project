@@ -148,6 +148,8 @@ export interface Career {
   pick: string;
   /** One-off gifts already given to this save (e.g. 'tokens100'). */
   gifts?: string[];
+  /** The day from which to remind of downloading a save file (where there is no cloud). */
+  saveAsk?: number;
   /** The how-to card was closed. */
   seenHelp?: boolean;
   /** Everyone else in the fight world: they fight each other, rise and fall. */

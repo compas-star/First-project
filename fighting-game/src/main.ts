@@ -1,4 +1,5 @@
 import { heeding, hearChance, shout, SHOUT_PAUSE, SHOUTS, shoutsOf, timely, type ShoutId } from './corner';
+import { isDev, toggleDev, VERSION } from './dev';
 import { firstOpponent, firstSetup, firstTick, lesson, lessonText } from './first';
 import './style.css';
 import { startTranslation, setLang, lang } from './i18n';
@@ -42,7 +43,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 // English: the page is translated as it is drawn (i18n.ts); the button switches and reloads.
 startTranslation();
-$('btnLang').textContent = lang === 'ru' ? '🌐 EN' : '🌐 RU';
+$('btnLang').textContent = lang === 'ru' ? '🌐 Русский' : '🌐 English';
 $('btnLang').addEventListener('click', () => setLang(lang === 'ru' ? 'en' : 'ru'));
 const STORE_KEY = 'arena-speed-v1';
 
@@ -122,7 +123,11 @@ const view = new View($('scene'), $('labels'));
 const sound = new Sound();
 view.sound = sound;
 (window as unknown as { __sound: Sound }).__sound = sound;
-$('btnSound').textContent = sound.enabled ? '🔊' : '🔇';
+const showSound = () => {
+  $('btnSound').textContent = sound.enabled ? '🔊' : '🔇';
+  $('setSound').textContent = sound.enabled ? '🔊 включён' : '🔇 выключен';
+};
+showSound();
 // Graphics: smooth, or the pixel look at a few pixel sizes (remembered).
 // Only a light pixel backdrop or smooth (user: 3 and 4 were too blocky).
 const PIXEL_STEPS = [2, 0];
@@ -173,8 +178,9 @@ $('btnFigure').addEventListener('click', () => {
   }
   showFigure();
 });
-$('btnSound').addEventListener('click', () => {
-  $('btnSound').textContent = sound.toggle() ? '🔊' : '🔇';
+for (const id of ['btnSound', 'setSound']) $(id).addEventListener('click', () => {
+  sound.toggle();
+  showSound();
 });
 
 // ---------- Training ----------
@@ -422,8 +428,7 @@ function endCut(): void {
 }
 
 function setCareerDock(on: boolean): void {
-  // (The language button reloads the page: that would lose the fight.)
-  for (const id of ['btnRestart', 'btnSetup', 'btnCareer', 'btnCustom', 'btnPixel', 'btnFigure', 'btnLang']) $(id).hidden = on;
+  for (const id of ['btnRestart', 'btnSetup', 'btnMenu']) $(id).hidden = on;
 }
 
 // ---------- The corner: shouts to our man during a career fight (corner.ts) ----------
@@ -522,7 +527,7 @@ const hasStory = () => (career.c.day ?? 1) > 1;
 
 function showFirst(step: 'start' | 'end', won = true): void {
   const me = firstMan();
-  if (!me) return leaveFirst(false);
+  if (!me) return leaveFirst('menu');
   first = step;
   firstHold = null;
   document.body.classList.toggle('first', true);
@@ -541,7 +546,7 @@ function showFirst(step: 'start' | 'end', won = true): void {
         <div class="ko-title">${won ? 'Победа!' : 'Не вышло'}</div>
         <div class="ko-stats"><div>${won ? 'Соперник готов. Бойцу нужен твой голос.' : 'Бывает. Кричи, когда кнопка горит жёлтым.'}</div><div>${hasStory() ? '' : `Дальше — история: подвал, чужой долг и ${name}, из которого надо сделать чемпиона.`}</div></div>
         <button type="button" class="primary go" data-first="story">${hasStory() ? 'К карьере' : 'Начать историю'}</button>
-        <div class="row"><button type="button" data-first="go">Ещё раз</button><button type="button" data-first="skip">Просто драки</button></div>
+        <div class="row"><button type="button" data-first="go">Ещё раз</button><button type="button" data-first="free">Просто драки</button></div>
       </div>`;
   box.hidden = false;
 }
@@ -568,7 +573,7 @@ function stepFirst(): void {
   firstHold = id;
 }
 
-function leaveFirst(story: boolean): void {
+function leaveFirst(to: 'story' | 'free' | 'menu'): void {
   first = null;
   firstHold = null;
   inCorner = false;
@@ -580,8 +585,9 @@ function leaveFirst(story: boolean): void {
   } catch {
     /* storage unavailable */
   }
+  if (to === 'menu') return showMenu();
   startFight();
-  if (story) {
+  if (to === 'story') {
     paused = true;
     career.show();
   }
@@ -591,7 +597,77 @@ $('first').addEventListener('click', (ev) => {
   const act = (ev.target as HTMLElement).closest<HTMLElement>('[data-first]')?.dataset.first;
   if (act === 'go') firstFight();
   else if (act === 'lang') setLang(lang === 'ru' ? 'en' : 'ru');
-  else if (act === 'story' || act === 'skip') leaveFirst(act === 'story');
+  else if (act === 'story' || act === 'free') leaveFirst(act);
+  else if (act === 'skip') leaveFirst('menu');
+});
+
+// ---------- The main menu ----------
+
+/** The menu is up: some fight goes on behind it, just for show. */
+let menuOpen = false;
+
+function careerNote(): void {
+  const me = firstMan();
+  $('careerNote').textContent = me && hasStory() ? `день ${career.c.day}, ${toParams(me, 0).name}` : 'история с нуля';
+}
+
+function showMenu(): void {
+  menuOpen = true;
+  document.body.classList.add('menu');
+  $('sheet').hidden = true;
+  $('menuMain').hidden = false;
+  $('menuSet').hidden = true;
+  $('menu').hidden = false;
+  careerNote();
+  setCareerDock(false);
+  careerFight = null;
+  showFight();
+}
+
+function hideMenu(): void {
+  menuOpen = false;
+  document.body.classList.remove('menu');
+  $('menu').hidden = true;
+}
+
+/** A fight behind the menu: any of the down-to-earth pairs; nobody learns from it. */
+function showFight(): void {
+  const p = SHOW_PAIRS[Math.floor(Math.random() * SHOW_PAIRS.length)];
+  const [a, b] = applyPreset(p);
+  runFight(a, b, MAP_BY_ID[p.map], QUICK);
+  remembered = true;
+}
+const SHOW_PAIRS = PRESETS.filter((p) => ['technique', 'box-vs-thai', 'karate-vs-kick', 'comix'].includes(p.id));
+
+$('btnMenu').addEventListener('click', showMenu);
+$('koMenu').addEventListener('click', showMenu);
+$('btnFree').addEventListener('click', () => {
+  hideMenu();
+  startFight();
+});
+const setPage = (on: boolean) => {
+  $('menuMain').hidden = on;
+  $('menuSet').hidden = !on;
+};
+$('btnSettings').addEventListener('click', () => setPage(true));
+$('btnSetBack').addEventListener('click', () => setPage(false));
+$('btnSaves').addEventListener('click', () => {
+  hideMenu();
+  paused = true;
+  career.showSaves();
+});
+$('btnTeach').addEventListener('click', () => {
+  hideMenu();
+  startFight();
+  showFirst('start');
+});
+let verTaps = 0;
+const showVer = () => ($('verLine').textContent = `v${VERSION}${isDev() ? ' · тест' : ''}`);
+showVer();
+$('verLine').addEventListener('click', () => {
+  if (++verTaps % 7) return;
+  toggleDev();
+  showVer();
 });
 
 function startFight(): void {
@@ -703,7 +779,8 @@ function showKo(): void {
   if (first === 'fight') return showFirst('end', sim.winner === sim.fighters[0]);
   remember();
   $('koAgain').textContent = careerFight ? 'Дальше' : 'Ещё раз';
-  $('koSetup').hidden = !!careerFight;
+  $('koSetup').hidden = $('koMenu').hidden = !!careerFight;
+  $('koRec').hidden = !isDev();
   const w = sim.winner!;
   const l = w.enemy;
   const known = memStore[memKey(w.p, l.p)]?.fights ?? 0;
@@ -751,7 +828,8 @@ function startNextRound(): void {
 
 function showDraw(): void {
   $('koAgain').textContent = careerFight ? 'Дальше' : 'Ещё раз';
-  $('koSetup').hidden = !!careerFight;
+  $('koSetup').hidden = $('koMenu').hidden = !!careerFight;
+  $('koRec').hidden = !isDev();
   $('koTitle').textContent = 'Ничья';
   $('koStats').innerHTML = cardsHtml();
   $('ko').hidden = false;
@@ -802,9 +880,15 @@ function frame(now: number): void {
   // The setup sheet (or the career) is open over the fight: the cards wait until it is closed,
   // or they would cover it and take its taps (it looked frozen).
   if (cutState) stepCut();
-  const covered = !$('sheet').hidden || !$('career').hidden || !!cutState || !$('first').hidden;
+  const covered = !$('sheet').hidden || !$('career').hidden || !!cutState || !$('first').hidden || menuOpen;
   // Behind the title card the men just go on fighting.
-  if (first === 'start' && (sim.winner || sim.draw)) startFight();
+  if ((first === 'start' || menuOpen) && (sim.winner || sim.draw)) {
+    if (!showEndAt) showEndAt = now + 3500;
+    else if (now > showEndAt) {
+      showEndAt = 0;
+      menuOpen ? showFight() : startFight();
+    }
+  } else showEndAt = 0;
   // Between rounds: the card, then the next round (by tap or after a few seconds).
   if (sim.betweenRounds && !covered) {
     if (roundShownAt < 0) {
@@ -838,7 +922,7 @@ function frame(now: number): void {
 
   if (lab.active) lab.update();
   recorder.watch(sim);
-  $('btnRec').hidden = !paused || lab.active || !$('career').hidden;
+  $('btnRec').hidden = !isDev() || !paused || lab.active || !$('career').hidden;
   if (!careerUp || now - lastCovered > 500) {
     if (careerUp) lastCovered = now;
     view.render(realDt, worldDt, viewScale);
@@ -848,6 +932,8 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 let lastCovered = 0;
+/** When the fight behind the menu gives way to the next one. */
+let showEndAt = 0;
 
 // ---------- Setup sheet ----------
 
@@ -1223,11 +1309,7 @@ const hooks: CareerHooks = {
       done();
     });
   },
-  close() {
-    paused = false;
-    $('btnPause').textContent = 'Пауза';
-    if (careerFight) startFight();
-  },
+  close: () => showMenu(),
   first() {
     paused = false;
     startFight();
@@ -1342,16 +1424,19 @@ $('btnLab').addEventListener('click', () => {
 void cloudStart(hadLocal, () => {
   career.c = loadCareer() ?? career.c;
   // Not a newcomer after all: his game came back from the cloud.
-  if (first && first !== 'fight') leaveFirst(true);
+  if (first && first !== 'fight') leaveFirst('story');
+  if (menuOpen) careerNote();
   loadEdits();
   if (career.open) career.render();
 });
 $('btnCustom').addEventListener('click', () => {
+  hideMenu();
   paused = true;
   $('sheet').hidden = true;
   custom.show();
 });
 $('btnCareer').addEventListener('click', () => {
+  hideMenu();
   paused = true;
   $('sheet').hidden = true;
   career.show();
@@ -1362,6 +1447,8 @@ loadEdits();
 RAPIER.init().then(() => {
   startFight();
   if (newcomer) showFirst('start');
+  else showMenu();
+  $('boot').remove();
   resize();
   last = performance.now();
   requestAnimationFrame(frame);

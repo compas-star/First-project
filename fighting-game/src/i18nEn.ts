@@ -82,6 +82,26 @@ export const EN: Record<string, string> = {
   'Не получилось — выдели код и скопируй': 'Did not work: select the code and copy it', 'Чемпион турнира': 'Tournament champion', 'Да': 'Yes', 'Нет': 'No',
   // --- the page ---
   'Арена скорости': 'Speed Arena', 'Скопируй и пришли в чат, напиши, что не так.': 'Copy it and send it in the chat with what is wrong.', 'язык / language': 'language / язык', 'Красный': 'Red', 'Синий': 'Blue', 'ясно': 'clear', 'реальное время': 'real time', 'Реальное время': 'Real time',
+  // the main menu
+  '· тест': '· test',
+  '☰ Меню': '☰ Menu',
+  '← Меню': '← Menu',
+  'Свободный бой': 'Free fight',
+  'свои бойцы и сетки': 'your own fighters and brackets',
+  'любые бойцы и арены': 'any fighters, any arena',
+  'Настройки': 'Settings',
+  'Звук': 'Sound',
+  'Графика': 'Graphics',
+  'Вид бойцов': 'Fighters',
+  'Язык': 'Language',
+  'Сохранение и перенос': 'Save and transfer',
+  'Учебный бой': 'Training fight',
+  '🔊 включён': '🔊 on',
+  '🔇 выключен': '🔇 off',
+  'история с нуля': 'a story from scratch',
+  '💾 Игра хранится только в этом браузере. Если очистить его данные, она пропадёт: время от времени скачивай файл.': '💾 The game is kept only in this browser. If its data is cleared, the game is gone: download the file from time to time.',
+  '💾 Игра хранится только в этом браузере. Скачай файл, чтобы не потерять её.': '💾 The game is kept only in this browser. Download the file so you do not lose it.',
+  'Позже': 'Later',
   // the first fight (first.ts)
   'дерётся сам. Ты стоишь в углу и кричишь, что делать.': 'fights on his own. You stand in his corner and shout what to do.',
   'Крикнешь вовремя — выиграет.': 'Shout at the right moment and he wins.', 'Пропустить': 'Skip', '🌐 Русский': '🌐 Русский',
@@ -265,6 +285,7 @@ export const EN: Record<string, string> = {
 
 const nameRx = '([^:,]+?)';
 export const EN_RX: [RegExp, string | ((...p: string[]) => string)][] = [
+  [/^v([\d.]+) · тест$/, 'v$1 · test'], [/^день (\d+), (.+)$/, 'day $1, $2'],
   [/^Дальше — история: подвал, чужой долг и (.+), из которого надо сделать чемпиона\.$/, 'Next comes the story: a basement, another man\'s debt and $1, who has to become a champion.'],
   // own tournaments
   [/^\((.+)\)$/, '($1)'],

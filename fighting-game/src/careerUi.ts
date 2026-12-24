@@ -18,7 +18,8 @@ import { PLAN_NAME } from './brain';
 import { TRAITS, moodWord, resolve, afterBrawl, drunk, barIncident } from './life';
 import type { FighterParams } from './config';
 import { exportSave, importSave } from './saveCode';
-import { cloudFlush, cloudRestore, cloudAt, cloudState } from './cloud';
+import { isDev } from './dev';
+import { cloudFlush, cloudRestore, cloudAt, cloudState, cloudChecked } from './cloud';
 import { main as storyMan, pendingChapter, storyChoose, storyCheck, storyFightDone } from './story';
 import { GYMS, gymOf, gymOpen, moveGym, gymCap, type GymId } from './gyms';
 import {
@@ -314,7 +315,20 @@ export class CareerUi {
     </div>`;
   }
 
+  /** Straight to the saves, from the settings: no films on the way. */
+  showSaves(): void {
+    $('career').hidden = false;
+    $('career').dataset.mode = 'career';
+    clearInterval(this.timer);
+    this.timer = window.setInterval(() => this.everySecond(), 1000);
+    this.fromMenu = true;
+    this.go('save');
+  }
+  /** The save screen was opened from the main menu: "back" returns there. */
+  private fromMenu = false;
+
   hide(): void {
+    this.fromMenu = false;
     $('career').hidden = true;
     clearInterval(this.timer);
     this.hooks.close();
@@ -334,6 +348,7 @@ export class CareerUi {
   }
 
   private go(s: Screen): void {
+    if (s !== 'save') this.fromMenu = false;
     this.screen = s;
     if (s === 'cal' && this.calDay < this.c.day) this.calDay = this.c.day;
     this.render();
@@ -344,7 +359,7 @@ export class CareerUi {
     const c = this.c;
     const main = MAIN_SCREENS.includes(this.screen);
     const top = `<div class="ctop">
-      ${main ? '<button type="button" data-act="sandbox">← Арена</button>' : '<button type="button" data-act="back">← Назад</button>'}
+      ${main ? '<button type="button" data-act="sandbox">← Меню</button>' : '<button type="button" data-act="back">← Назад</button>'}
       <div class="wallet"><span title="деньги">$<b>${c.money.toLocaleString('ru')}</b></span><span title="жетоны">◆ <b>${c.tokens}</b></span></div>
     </div>`;
     // A fight the story will not let him walk past covers every screen until it is fought.
@@ -424,6 +439,10 @@ export class CareerUi {
       calls ? `<button type="button" class="banner" data-act="obj" data-o="phone">📞 Звонков: ${calls}</button>` : '',
       !calls && notes.length ? `<button type="button" class="banner" data-act="obj" data-o="phone">📝 Записки: ${notes.length} · по желанию</button>` : '',
     ].join('');
+    // No cloud copy here: the browser is the only place the game lives in.
+    const backup = cloudChecked && cloudState !== 'on' && c.day >= (c.saveAsk ?? 7)
+      ? `<div class="backup"><div>💾 Игра хранится только в этом браузере. Скачай файл, чтобы не потерять её.</div><div class="row"><button type="button" class="primary" data-act="savefile">Скачать файл</button><button type="button" data-act="savelater">Позже</button></div></div>`
+      : '';
     const look = HOME_LOOK[f.discipline] ?? HOME_LOOK.mma;
     const art = homeSvg({
       badges: { tv: card ? '!' : '', phone: calls + notes.length ? String(calls + notes.length) : '', calendar: c.events.some((e) => e.f && !e.done && e.day === c.day) ? '!' : '' },
@@ -431,7 +450,7 @@ export class CareerUi {
       part: partOf(f), sleepy: partsLeft(c, f) === 0 && !bookedOn(c, f, c.day),
     });
     const fights = c.events.some((e) => e.f && !e.done && e.day >= c.day) ? this.today() : '';
-    return `${help}${this.dayBar()}${this.goalCard()}${banners}${this.tourBanner()}${fights}
+    return `${help}${this.dayBar()}${this.goalCard()}${banners}${backup}${this.tourBanner()}${fights}
       <div class="homebox">${art}</div>
       <div class="fnote">Тапни по вещи. Ниже — подвал с тренажёрами.</div>`;
   }
@@ -530,14 +549,14 @@ export class CareerUi {
       <button type="button" data-act="to" data-s="save">💾 Сохранение и перенос</button>
       <button type="button" data-act="helpagain">❓ Как играть</button>
       <button type="button" data-act="firstagain">🥊 Учебный бой</button>
-      <div class="cheats">
+      ${isDev() ? `<div class="cheats">
         <span>Тест:</span>
         <button type="button" data-act="cheat" data-k="tokens" data-v="100">+100 ◆</button>
         <button type="button" data-act="cheat" data-k="money" data-v="500">+$500</button>
         <button type="button" data-act="cheat" data-k="money" data-v="-500">−$500</button>
         <button type="button" data-act="peak">До пика</button>
         <button type="button" data-act="testbar">🍺 Бар</button>
-      </div>
+      </div>` : ''}
       <div class="newsbox"><div class="h2">Новости мира боёв</div>${(c.news ?? []).slice(0, 6).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
   }
 
@@ -1412,7 +1431,7 @@ export class CareerUi {
       ? `<div class="pill green">☁ Облачное сохранение включено: игра сама копируется в твой аккаунт claude.ai. ${ago < 0 ? 'Копии ещё нет.' : ago === 0 ? 'Последняя копия — только что.' : `Последняя копия — ${ago} мин назад.`}</div>
         <div class="row"><button type="button" data-act="cloudsave">Сохранить сейчас</button><button type="button" data-act="cloudload">Загрузить из облака</button></div>
         <div class="fnote">Если браузер потеряет игру, при следующем открытии она вернётся из облака сама.</div>`
-      : `<div class="pill">☁ Облако недоступно здесь (игра открыта не на claude.ai или ты не вошёл). Используй файл ниже.</div>`;
+      : `<div class="pill">💾 Игра хранится только в этом браузере. Если очистить его данные, она пропадёт: время от времени скачивай файл.</div>`;
     return `<div class="h1">Сохранение</div>
       ${cloud}
       <div class="h2">Файл сохранения</div>
@@ -1516,10 +1535,18 @@ export class CareerUi {
       case 'savefile':
         save(c);
         exportSave().then((code) => saveFile(code)).then(
-          (msg) => say(msg),
+          (msg) => {
+            if (msg.startsWith('Файл')) c.saveAsk = c.day + 10;
+            save(c);
+            say(msg);
+          },
           () => say('Не получилось скачать файл: попробуй перенос кодом ниже'),
         );
         return;
+      case 'savelater':
+        c.saveAsk = c.day + 5;
+        save(c);
+        return this.render();
       case 'loadfile':
         (document.getElementById('saveFile') as HTMLInputElement | null)?.click();
         return;
@@ -1559,6 +1586,7 @@ export class CareerUi {
       case 'sandbox':
         return this.hide();
       case 'back':
+        if (this.screen === 'save' && this.fromMenu) return this.hide();
         return this.go(this.screen === 'preview' ? (this.bill?.tour ? 'bracket' : 'cal') : this.screen === 'profile' ? 'rank' : this.screen === 'place' ? 'map' : this.screen === 'gym' && this.gymTab !== 'stats' ? 'more' : 'home');
       case 'obj':
         this.sheet = b.dataset.o as HomeObj;

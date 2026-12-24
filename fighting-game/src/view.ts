@@ -756,6 +756,9 @@ export class View {
 
   setSim(sim: Sim): void {
     this.clearExtras();
+    // (The loser of the last fight belongs to a world that is freed: looking at him throws.)
+    this.koFocus = null;
+    this.koZoom = 0;
     this.hidden = [false, false];
     for (const fv of this.fighters) fv.dispose(this.scene);
     for (const m of this.crateMeshes) this.scene.remove(m);

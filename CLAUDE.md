@@ -213,7 +213,7 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   from the club league): screen 'bracket' lists the round's fights; ours "На бой", others
   "Смотреть" (played in the arena as AI vs AI, `settle(c, m, winner)`) or "Пропустить"
   (`settle` by `odds`), "Пропустить все чужие бои" (`settleOthers`). A loss knocks ours out,
-  the rest can be watched or "Досчитать" (`closeTour`). Test buttons +◆ / ±$ in the top bar,
+  the rest can be watched or "Досчитать" (`closeTour`). Test buttons (only in the test mode, see Main menu) +◆ / ±$,
   "До пика" (chosen fighter: every stat = his cap). Save transfer (`saveCode.ts`, screen
   'save' from home and the journal): every localStorage key `arena-*` as code `СЕЙВ1:`
   (gzip+base64, ~17k chars); loading replaces this device's game.
@@ -688,6 +688,15 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   Again: Ещё → «🥊 Учебный бой» (`CareerHooks.first`). A game restored from the cloud closes it. Tool
   `first [fights] [seed]`: 60/60 won, median 28 s, lessons at 2 / ~15 / ~25 s. Test reloads over http, not file://
   (headless Chromium loses localStorage on file:// reloads).
+- **Main menu and settings** (`#menu` in index.html, `showMenu` in main.ts; user agreed: a version for strangers,
+  put on itch.io from `dist/index.html`): every start (newcomers get the quick start card first) opens the menu over a
+  show fight (`showFight`, realistic presets, not remembered): Карьера / Турниры / Свободный бой / Настройки
+  (sound, graphics, look, language, saves = `CareerUi.showSaves`, training fight). The dock keeps only pause, eyes, speed,
+  sound, Заново, Бойцы, ☰ Меню; the career's and tournaments' "← Меню" comes back here (`CareerHooks.close`).
+  Service tools (`dev.ts` `isDev`: money / tokens / peak / bar buttons in Ещё, "Записать бой" on pause and the KO card)
+  are hidden; **7 taps on the version line in the settings** turn them on (`arena-dev-v1`). Where there is no cloud
+  (`cloudChecked` and `cloudState !== 'on'`) the career home asks to download the save file from day 7, then 10 days
+  after a download / 5 after "Позже" (`Career.saveAsk`).
 - **Own tournaments** (`custom.ts` + `customUi.ts`, the "Турниры" button by "Карьера"; user: a fighter
   generator and editor, realistic, stats up to the story's maximum, a points budget so not all can be
   maxed, tournaments of them, transfer between devices). `CustomFighter`: name/nick, style, height

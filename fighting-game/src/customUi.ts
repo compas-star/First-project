@@ -98,7 +98,7 @@ export class CustomUi {
   render(): void {
     const tabs: [Screen, string][] = [['list', '👥 Бойцы'], ['tsetup', '🏆 Турнир'], ['xfer', '📤 Перенос']];
     const cur = this.screen === 'edit' ? 'list' : this.screen === 'tour' ? 'tsetup' : this.screen;
-    const top = `<div class="ctop"><button type="button" data-cu="exit">← Арена</button><div class="wallet"><b>Свои турниры</b></div></div>
+    const top = `<div class="ctop"><button type="button" data-cu="exit">← Меню</button><div class="wallet"><b>Свои турниры</b></div></div>
       <div class="row cutabs">${tabs.map(([id, n]) => `<button type="button" class="${cur === id ? 'primary' : ''}" data-cu="to" data-s="${id === 'tsetup' && this.s.tour && !this.s.tour.done ? 'tour' : id}">${n}</button>`).join('')}</div>`;
     const body = this.screen === 'edit' ? this.editView() : this.screen === 'tsetup' ? this.setupView() : this.screen === 'tour' ? this.tourView() : this.screen === 'xfer' ? this.xferView() : this.listView();
     const ask = this.asking ? `<div class="askbox"><div>${esc(this.asking.text)}</div><div class="row"><button type="button" class="primary" data-cu="yes">Да</button><button type="button" data-cu="no">Нет</button></div></div>` : '';

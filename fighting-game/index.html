@@ -13,6 +13,7 @@
     />
   </head>
   <body>
+    <div id="boot">ARENA<i>...</i></div>
     <div id="app">
       <canvas id="scene"></canvas>
       <div id="labels"></div>
@@ -52,13 +53,9 @@
         <button id="btnEyes" type="button">Глаза: быстрейший</button>
         <button id="btnSpeed" type="button" title="ускорение">×1</button>
         <button id="btnSound" type="button" title="звук">🔊</button>
-        <button id="btnPixel" type="button" title="графика">▦ пиксели</button>
-        <button id="btnFigure" type="button" title="как нарисованы бойцы">👤 комикс</button>
-        <button id="btnLang" type="button" title="язык / language">🌐 EN</button>
         <button id="btnRestart" type="button">Заново</button>
         <button id="btnSetup" type="button">Бойцы</button>
-        <button id="btnCustom" type="button">Турниры</button>
-        <button id="btnCareer" type="button" class="primary">Карьера</button>
+        <button id="btnMenu" type="button" class="primary">☰ Меню</button>
       </nav>
 
       <button id="btnRec" type="button" hidden>Записать последние секунды</button>
@@ -110,11 +107,32 @@
             <button id="koAgain" type="button" class="primary">Ещё раз</button>
             <button id="koSetup" type="button">Настроить</button>
           </div>
+          <button id="koMenu" type="button">☰ Меню</button>
           <button id="koRec" type="button">Записать бой для Claude</button>
         </div>
       </div>
 
       <div id="first" hidden></div>
+
+      <div id="menu" hidden>
+        <div class="menu-title">Арена скорости</div>
+        <div class="menu-list" id="menuMain">
+          <button id="btnCareer" type="button" class="primary"><span>Карьера</span><small id="careerNote"></small></button>
+          <button id="btnCustom" type="button"><span>Турниры</span><small>свои бойцы и сетки</small></button>
+          <button id="btnFree" type="button"><span>Свободный бой</span><small>любые бойцы и арены</small></button>
+          <button id="btnSettings" type="button"><span>Настройки</span></button>
+        </div>
+        <div class="menu-list set" id="menuSet" hidden>
+          <div class="setrow"><span>Звук</span><button id="setSound" type="button"></button></div>
+          <div class="setrow"><span>Графика</span><button id="btnPixel" type="button"></button></div>
+          <div class="setrow"><span>Вид бойцов</span><button id="btnFigure" type="button"></button></div>
+          <div class="setrow"><span>Язык</span><button id="btnLang" type="button"></button></div>
+          <button id="btnSaves" type="button"><span>Сохранение и перенос</span></button>
+          <button id="btnTeach" type="button"><span>Учебный бой</span></button>
+          <button id="btnSetBack" type="button" class="primary"><span>← Назад</span></button>
+          <div class="ver" id="verLine"></div>
+        </div>
+      </div>
 
       <div id="round" hidden>
         <div class="ko-card">

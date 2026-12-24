@@ -39,9 +39,11 @@ import {
   STREET_TIER, CUP_TIER, CUP_PRIZE, CUP_FEE, CUP_NIGHTS, CUP_ROUND_NAME, STAGE_NAME, type Club, type CupMatch,
 } from './clubs';
 import { act1Notes, openNote, homeMap, callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
-import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, forcedNow } from './acts';
+import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, forcedNow, sideList } from './acts';
 import { act2Fee, inSewer } from './act2';
-import { act3Act, act3BrFight, act3Sides, BK_PRIZE, CH_PRIZE } from './act3';
+import { act4Act, act4BrFight, act4Buttons, townList, COUNTRY_PRIZE } from './act4';
+import { memeOpen } from './memes';
+import { act3Act, act3BrFight, BK_PRIZE, CH_PRIZE } from './act3';
 import { tapesNote } from './tapes';
 import { decisions, kidNotes, kidFeel, gusLedger, gusFeel } from './memory';
 import { brMine, brPerson, brTonight, brCoef, brOurs, brDecide, brCount, brBet, ROUND_NAME } from './bracket';
@@ -62,7 +64,7 @@ export interface CareerHooks {
   first(): void;
 }
 
-type Screen = 'prep' | 'cup' | 'a3br' | 'a3sides' | 'clubs' | 'club' | 'map' | 'more' | 'place' | 'save' | 'cal' | 'rank' | 'profile' | 'bracket' | 'home' | 'gym' | 'fights' | 'preview' | 'result' | 'team' | 'market' | 'log';
+type Screen = 'prep' | 'cup' | 'a3br' | 'a3sides' | 'train' | 'clubs' | 'club' | 'map' | 'more' | 'place' | 'save' | 'cal' | 'rank' | 'profile' | 'bracket' | 'home' | 'gym' | 'fights' | 'preview' | 'result' | 'team' | 'market' | 'log';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -105,7 +107,7 @@ export class CareerUi {
   /** A bet being placed in the cup: which fight and on whom. */
   private betSel: { r: number; i: number; on: string } | null = null;
   /** Which tournament of act 3 the bracket screen shows. */
-  private brWhich: 'bk' | 'ch' = 'bk';
+  private brWhich: 'bk' | 'ch' | 'c4' = 'bk';
 
   constructor(private hooks: CareerHooks) {
     this.c = load() ?? newCareer();
@@ -382,6 +384,7 @@ export class CareerUi {
       : this.screen === 'cup' ? this.cupView()
       : this.screen === 'a3br' ? this.a3brView()
       : this.screen === 'a3sides' ? this.a3sidesView()
+      : this.screen === 'train' ? this.trainView()
       : this.screen === 'prep' ? this.prepView()
       : this.screen === 'clubs' ? this.clubsView()
       : this.screen === 'club' ? this.clubView()
@@ -504,7 +507,7 @@ export class CareerUi {
         const kidBox = c.roster.some((x) => x.name.includes('Тимоха')) && kidNotes(c).length ? box(`🧒 Тимоха ${kidFeel(c)}`, kidNotes(c).slice(0, 14).map((x) => `${x.v > 0 ? '💚' : x.v < 0 ? '💔' : '✖'} ${x.text}`)) : '';
         const gl = gusLedger(c);
         const gusBox = gl.length ? box(`📒 Гусь ${gusFeel(c)}`, gl.map((x) => `${x.v > 0 ? '➕' : x.v < 0 ? '➖' : '•'} ${x.text}`)) : '';
-        const sums = ([1, 2, 3] as const).filter((n) => [c.act1, c.act2, c.act3][n - 1]?.done.includes('end')).map((n) => box(`Акт ${n}: твои решения`, decisions(c, n))).join('');
+        const sums = ([1, 2, 3, 4] as const).filter((n) => [c.act1, c.act2, c.act3, c.act4][n - 1]?.done.includes('end')).map((n) => box(`Акт ${n}: твои решения`, decisions(c, n))).join('');
         return `${head('Телевизор')}${card || '<div class="fnote">По телевизору ничего нового.</div>'}${kidBox}${gusBox}${recap}${sums}
           ${tape ? '<button type="button" data-act="a1tape">📼 Кассета Михалыча «Урок 1» · часть дня</button>' : ''}
           <div class="newsbox"><div class="h2">Новости боёв</div>${(c.news ?? []).slice(0, 4).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
@@ -642,6 +645,7 @@ export class CareerUi {
       ladder(c).open ? `<button type="button" class="goline" data-act="to" data-s="cup"><span>🏆</span><b>Кубок «Подковы»</b><small>сетка, ставки, свой бой</small></button>` : '',
       `<button type="button" class="goline" data-act="to" data-s="cal"><span>📅</span><b>Бои</b><small>календарь и запись</small></button>`,
       `<button type="button" class="goline" data-act="to" data-s="map"><span>🗺</span><b>Карта района</b><small>всё как на улице</small></button>`,
+      sideList(c).length ? `<button type="button" class="goline" data-act="to" data-s="a3sides"><span>📌</span><b>Дела в городе</b><small>побочные истории, по желанию</small></button>` : '',
     ].join('');
     return `<div class="golist">${extra}${places}</div>`;
   }
@@ -1183,24 +1187,40 @@ export class CareerUi {
 
   /** «Дела в городе»: act 3's side lines start only from here (user: the player goes, they do not come). */
   private a3sidesView(): string {
-    const list = act3Sides(this.c);
+    const list = sideList(this.c);
     return `<div class="h1">📌 Дела в городе</div>
       <div class="fnote">Побочные истории. Сами не приходят — только если пойдёшь.</div>
       <div class="a3sides">${list.map((x) => `<button type="button" data-act="a3" data-o="${x.id}" ${x.no ? 'disabled' : ''}>${esc(x.label)}${x.no ? `<small>${esc(x.no)}</small>` : ''}</button>`).join('') || '<div class="pill">Пока делать нечего</div>'}</div>`;
   }
 
+  /** Act 4: the towns the train goes to, their champions, the prize. */
+  private trainView(): string {
+    const c = this.c;
+    const list = townList(c);
+    return `<div class="h1">🚂 Турне «Кулак страны»</div>
+      <div class="fnote">Билет $50 и часть дня, бой — ещё часть. В дороге выбираешь, как ехать: это поможет в бою.</div>
+      ${list.map((t) => `<div class="cupm"><div class="h2">${esc(t.name)} · $${t.purse}</div><div class="fnote">${esc(t.what)}</div>${this.manLine(t.opp, '')}
+        <button type="button" class="primary" data-act="a3" data-o="go_${t.id}" ${t.no ? 'disabled' : ''}>Ехать${t.no ? ` <small>(${esc(t.no)})</small>` : ''}</button></div>`).join('') || '<div class="pill green">Все города взяты</div>'}`;
+  }
+
+  /** The tournament on the screen: act 3's two or the country's. */
+  private bracketNow() {
+    const c = this.c;
+    return this.brWhich === 'c4' ? c.act4?.ch : c.act3?.[this.brWhich];
+  }
+
   /** Act 3's tournaments (Кубок Бархата, the city championship): the nights, bets, watching, our fight. */
   private a3brView(): string {
     const c = this.c;
-    const a = c.act3;
-    const br = a?.[this.brWhich];
-    if (!a || !br) return this.home();
+    const br = this.bracketNow();
+    if (!br) return this.home();
     const who = (id: string) => brPerson(c, br, id);
     const tn = brTonight(c, br);
     const when = (d: number) => (d === c.day ? '<b>сегодня</b>' : `${dayName(d)} (${weekday(d)})`);
     const head = `<div class="poster"><div class="h1">🏆 ${esc(br.name)}</div>
       <div class="fnote">${this.brWhich === 'bk'
         ? `8 бойцов города. Первая суббота — четвертьфиналы, вторая — полуфиналы и финал. Призы $${BK_PRIZE.join(' / $')}. Победитель получает в чемпионате слабого соперника.`
+        : this.brWhich === 'c4' ? `8 бойцов страны, прямой эфир. Три субботы: четвертьфинал (3 раунда), полуфинал (3), финал (5). Приз $${COUNTRY_PRIZE} и пояс страны.`
         : `8 бойцов без весовых категорий. Три субботы: четвертьфинал (3 раунда), полуфинал (3), финал (5). Приз $${CH_PRIZE} и пояс города.`}</div></div>`;
     const sched = ROUND_NAME.map((n, r) => `<div class="cupsched${r === tn ? ' on' : ''}${br.rounds[r]?.every((m) => m.w) ? ' done' : ''}"><span>${n}</span><span>${when(br.nights[r])}</span></div>`).join('');
     const sign = br.ours ? `<div class="pill green">В сетке: ${esc(short(who(br.ours)))}</div>` : '<div class="pill">Ты не записан. Можно смотреть и ставить.</div>';
@@ -1733,7 +1753,29 @@ export class CareerUi {
       case 'a2fee':
         return say(act2Fee(c));
       case 'a3': {
-        const r = act3Act(c, b.dataset.o!);
+        const o = b.dataset.o!;
+        if (o.startsWith('m_')) {
+          const no = memeOpen(c, o);
+          if (no) return say(no);
+          this.toast = 'Открылась история — карточка на главной';
+          return this.go('home');
+        }
+        if (o.startsWith('go_') || act4Buttons(c).some((x) => x.id === o)) {
+          const r4 = act4Act(c, o);
+          if (r4.screen === 'c4') {
+            this.brWhich = 'c4';
+            return this.go('a3br');
+          }
+          if (r4.screen) return this.go('train');
+          if (r4.opened) {
+            // On the train at once: the road's card is waiting on the home screen's TV.
+            this.go('home');
+            this.sheet = 'tv';
+            return say(null);
+          }
+          return say(r4.lines.join(' · ') || null);
+        }
+        const r = act3Act(c, o);
         if (r.fight) return this.a1Fight(r.fight);
         if (r.screen === 'sides') return this.go('a3sides');
         if (r.screen) {
@@ -1822,12 +1864,12 @@ export class CareerUi {
         return;
       }
       case 'brfight': {
-        const fight = act3BrFight(c, this.brWhich);
+        const fight = this.brWhich === 'c4' ? act4BrFight(c) : act3BrFight(c, this.brWhich);
         if (!fight) return say('Сегодня твоего боя нет');
         return this.a1Fight(fight);
       }
       case 'brwatch': {
-        const br = c.act3?.[this.brWhich];
+        const br = this.bracketNow();
         const r = Number(b.dataset.r);
         const m = br?.rounds[r]?.[Number(b.dataset.i)];
         if (!br || !m || m.w) return say(null);
@@ -1835,7 +1877,7 @@ export class CareerUi {
         const B = brPerson(c, br, m.b);
         $('career').hidden = true;
         clearInterval(this.timer);
-        this.hooks.fight(A, B, { ...CUP_TIER, name: br.name, map: 'ring', rules: { ...CUP_TIER.rules, rounds: br.len[r] } }, `${br.name}, ${ROUND_NAME[r].toLowerCase()}: ${short(A)} против ${short(B)}`, (res) => {
+        this.hooks.fight(A, B, { ...CUP_TIER, name: br.name, map: this.brWhich === 'c4' ? 'cage' : 'ring', rules: { ...CUP_TIER.rules, rounds: br.len[r] } }, `${br.name}, ${ROUND_NAME[r].toLowerCase()}: ${short(A)} против ${short(B)}`, (res) => {
           const lines = brDecide(c, br, m, res.won ? m.a : m.b, 'ring');
           save(c);
           this.toast = [`Победил ${short(res.won ? A : B)}${res.ko ? ' досрочно' : ''}`, ...lines].join(' · ');
@@ -1845,14 +1887,14 @@ export class CareerUi {
         return;
       }
       case 'brcount': {
-        const br = c.act3?.[this.brWhich];
+        const br = this.bracketNow();
         if (!br) return say(null);
         const lines = brCount(c, br);
         save(c);
         return say(lines.join(' · ') || 'Остальные бои вечера досчитаны');
       }
       case 'brbetpick': {
-        const br = c.act3?.[this.brWhich];
+        const br = this.bracketNow();
         const r = Number(b.dataset.r);
         const i = Number(b.dataset.i);
         const m = br?.rounds[r]?.[i];
@@ -1861,7 +1903,7 @@ export class CareerUi {
       }
       case 'brbetgo': {
         const sel = this.betSel;
-        const br = c.act3?.[this.brWhich];
+        const br = this.bracketNow();
         this.betSel = null;
         if (!sel || !br) return say(null);
         const t = brBet(c, br, sel.r, sel.i, sel.on, Number(b.dataset.n));
@@ -1962,7 +2004,7 @@ export class CareerUi {
         const fz = forcedNow(c);
         if (fz) return say(`Сначала разберись: ${fz.title}`);
         const a3 = c.act3;
-        const brToday = a3 && !a3.ending && ((a3.bk && brMine(c, a3.bk)) || (a3.ch && brMine(c, a3.ch)));
+        const brToday = a3 && !a3.ending && ((a3.bk && brMine(c, a3.bk)) || (a3.ch && brMine(c, a3.ch))) || (c.act4?.ch && !c.act4.ending && brMine(c, c.act4.ch));
         const done = (err: string | null) => {
           if (err) return say(err);
           this.calDay = c.day;

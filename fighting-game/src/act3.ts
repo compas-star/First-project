@@ -115,13 +115,13 @@ function barkhat(c: Career, f: CareerFighter): CareerFighter {
     return m;
   }, f);
 }
-function stal(c: Career, f: CareerFighter): CareerFighter {
+export function stal(c: Career, f: CareerFighter): CareerFighter {
   return npc(c, story(c), 'a2stal', () => heavy(f, 0.08, 'Сталь «Наследник» Железнов', 'muaythai', 'nakmuay'), f);
 }
-function lis(c: Career, f: CareerFighter): CareerFighter {
+export function lis(c: Career, f: CareerFighter): CareerFighter {
   return npc(c, story(c), 'a2lis', () => heavy(f, -0.1, 'Лис «Букмекер» Лисин', 'street', 'clerk'), f);
 }
-function nik(c: Career, f: CareerFighter): CareerFighter {
+export function nik(c: Career, f: CareerFighter): CareerFighter {
   return npc(c, story(c), 'a2nik', () => {
     const m = heavy(f, -0.04, 'Николаич «Старая школа» Орлов', 'boxing', 'sovboxer');
     m.weight = 78;

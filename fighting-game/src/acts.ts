@@ -3,7 +3,9 @@
 import { save, type Career, type CareerFighter, type FightResult } from './career';
 import { act1Card, act1Film, act1Seen, act1Choose, act1FightDone, act1Goal, act1Check, ensureAct1, type A1Fight, type Act1Card } from './act1';
 import { act2Active, act2Card, act2Film, act2Seen, act2Choose, act2FightDone, act2Goal, act2Check } from './act2';
-import { act3Active, act3Card, act3Film, act3Seen, act3Choose, act3FightDone, act3Goal, act3Check, act3Buttons } from './act3';
+import { act3Active, act3Card, act3Film, act3Seen, act3Choose, act3FightDone, act3Goal, act3Check, act3Buttons, act3Sides } from './act3';
+import { act4Active, act4Card, act4Film, act4Seen, act4Choose, act4FightDone, act4Goal, act4Check, act4Buttons } from './act4';
+import { memeCard, memeFilm, memeSeen, memeChoose, memeFightDone, memeSides } from './memes';
 import { ambushFight, cup, cupNight, nightDay } from './clubs';
 import { main } from './story';
 import { PLAYS, playOpts, playStep, playText } from './play';
@@ -18,10 +20,20 @@ export function actCheck(c: Career): string[] {
   const out = act1Check(c);
   out.push(...act2Check(c));
   out.push(...act3Check(c));
+  out.push(...act4Check(c));
   return out;
 }
 
-const baseCard = (c: Career): Act1Card | null => (act3Active(c) ? act3Card(c) : act2Active(c) ? act2Card(c) : act1Card(c));
+const storyActCard = (c: Career): Act1Card | null => (act4Active(c) ? act4Card(c) : act3Active(c) ? act3Card(c) : act2Active(c) ? act2Card(c) : act1Card(c));
+/** The side quest's card shows only while the story has nothing to say (one being played goes on). */
+const memeOn = (c: Career): boolean => !!c.memes?.pending && (c.play?.card === c.memes.pending || !storyActCard(c));
+const baseCard = (c: Career): Act1Card | null => (memeOn(c) ? memeCard(c) : storyActCard(c));
+
+/** «Дела в городе»: act 3's side lines and the silly quests. */
+export function sideList(c: Career): { id: string; label: string; no: string | null }[] {
+  const busy = storyActCard(c) || c.memes?.pending ? 'сначала разберись с сюжетом' : null;
+  return [...act3Sides(c), ...memeSides(c).map((x) => ({ ...x, no: x.no ?? busy }))];
+}
 export function actCard(c: Career): Act1Card | null {
   const card = baseCard(c);
   if (!card) return null;
@@ -36,11 +48,12 @@ export function actCard(c: Career): Act1Card | null {
   }
   return { ...card, opts: card.opts.filter((o) => !o.hidden) };
 }
-export const actFilm = (c: Career): SceneSpec | null => (act3Active(c) ? act3Film(c) : act2Active(c) ? act2Film(c) : act1Film(c));
-export const actSeen = (c: Career): void => (act3Active(c) ? act3Seen(c) : act2Active(c) ? act2Seen(c) : act1Seen(c));
+export const actFilm = (c: Career): SceneSpec | null => (memeOn(c) ? memeFilm(c) : act4Active(c) ? act4Film(c) : act3Active(c) ? act3Film(c) : act2Active(c) ? act2Film(c) : act1Film(c));
+export const actSeen = (c: Career): void => (memeOn(c) ? memeSeen(c) : act4Active(c) ? act4Seen(c) : act3Active(c) ? act3Seen(c) : act2Active(c) ? act2Seen(c) : act1Seen(c));
 
 export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1Fight; scene?: SceneSpec } {
   kidNotes(c);
+  const silly = memeOn(c);
   const card = baseCard(c);
   const s = c.play;
   if (s && card && s.card === card.id && PLAYS[s.id]?.nodes[s.node]) {
@@ -60,7 +73,14 @@ export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1
     save(c);
     return { lines: [] };
   }
-  if (act3Active(c)) return act3Choose(c, opt);
+  if (silly) return memeChoose(c, opt);
+  if (act4Active(c)) return act4Choose(c, opt);
+  if (act3Active(c)) {
+    const r = act3Choose(c, opt);
+    // Closing act 3's last card starts act 4.
+    if (act4Check(c).length) save(c);
+    return r;
+  }
   if (act2Active(c)) {
     const r = act2Choose(c, opt);
     // Closing act 2's last card starts act 3.
@@ -74,10 +94,15 @@ export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1
 }
 
 export function actFightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec; robbed?: boolean } {
-  return act3Active(c) ? act3FightDone(c, f, fight, r) : act2Active(c) ? act2FightDone(c, f, fight, r) : act1FightDone(c, f, fight, r);
+  if (fight.meme) return memeFightDone(c, f, fight, r);
+  return act4Active(c) ? act4FightDone(c, f, fight, r) : act3Active(c) ? act3FightDone(c, f, fight, r) : act2Active(c) ? act2FightDone(c, f, fight, r) : act1FightDone(c, f, fight, r);
 }
 
 export function actGoal(c: Career): { text: string; debt: number; left: number; fee?: number; btns?: { id: string; label: string; no: string | null }[] } | null {
+  if (act4Active(c)) {
+    const g = act4Goal(c);
+    return g && { ...g, btns: act4Buttons(c) };
+  }
   if (act3Active(c)) {
     const g = act3Goal(c);
     return g && { ...g, btns: act3Buttons(c) };

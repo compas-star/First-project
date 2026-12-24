@@ -1,4 +1,4 @@
-// The whole story (acts 1-3) played with random choices, reading every text on the way: cards,
+// The whole story (acts 1-4 and the silly side quests) played with random choices, reading every text on the way: cards,
 // options, films, scenes before and after fights. Reports broken text (undefined, NaN, double
 // spaces), cards never reached, scenes shown twice, forced cards with no way out.
 // run.sh scenecheck [runs] [dump] (dump = print every distinct text, by card)
@@ -10,6 +10,8 @@ import { actCard, actChoose, actFightDone, actSeen, actFilm, actCheck } from '..
 import { act1Notes, openNote, act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
 import { act2Fee } from '../src/act2';
 import { act3Buttons, act3Act, act3BrFight, act3Sides } from '../src/act3';
+import { act4Buttons, act4Act, act4BrFight, townList } from '../src/act4';
+import { memeOpen, memeSides } from '../src/memes';
 import { brCount } from '../src/bracket';
 import { ambushFight, ambushDone, ladder } from '../src/clubs';
 import { kidBond, gusSum, gusLedger } from '../src/memory';
@@ -32,6 +34,7 @@ const outs: Record<string, number> = {};
 const sums: [number, number][] = [];
 const bonds: number[] = [];
 const own: Record<string, number> = {};
+const act4s: { e: string; wins: number; m: number; memes: number; leak: number; eve: number }[] = [];
 
 const pairs = new Map<string, string>();
 const en = (t: string) => {
@@ -81,11 +84,11 @@ function cards(c: Career): void {
     }
     const card = actCard(c);
     if (!card) return;
-    const act = c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
+    const act = c.memes?.pending === card.id ? 0 : c.act4 && !c.act4.done.includes('end') ? 4 : c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
     const at = `${act}:${card.id}`;
     seen[at] = (seen[at] ?? 0) + 1;
     const own = card.play || c.act3?.flags.sideOpen || (act === 1 && /^(tp|v|j|w|r|s7)/.test(card.id));
-    if (!own) {
+    if (!own && act && !card.id.startsWith('r_')) {
       const last = pace[pace.length - 1];
       if (last && last.run === RUN && last.day === c.day && last.act === act) last.ids.push(card.id);
       else pace.push({ run: RUN, day: c.day, act, ids: [card.id] });
@@ -126,9 +129,9 @@ for (let run = 0; run < RUNS; run++) {
   RUN = run;
   const c = newCareer();
   const strong = run % 3 !== 0;
-  for (let d = 0; d < 330 && !(c.act3?.ending && c.act3.done.includes('end')); d++) {
+  for (let d = 0; d < 430 && !(c.act4?.ending && c.act4.done.includes('end')); d++) {
     c.incidents = [];
-    const an = c.act3 ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : !c.act1?.ending ? 1 : 0;
+    const an = c.act4 ? 4 : c.act3 ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : !c.act1?.ending ? 1 : 0;
     days[an] = (days[an] ?? 0) + 1;
     if (strong) for (const f of c.roster) for (const k of Object.keys(f.stats) as (keyof typeof f.stats)[]) f.stats[k] = f.caps[k];
     if (c.act1?.ending) ladder(c).stage = Math.max(ladder(c).stage, 2);
@@ -164,6 +167,28 @@ for (let run = 0; run < RUNS; run++) {
       }
       cards(c);
     }
+    if (c.act4) {
+      const br = c.act4.ch;
+      if (br) for (let k = 0; k < 3; k++) {
+        brCount(c, br);
+        const ft = act4BrFight(c);
+        fight(c, `4:чемпионат`, ft ?? undefined);
+        cards(c);
+      }
+      for (const x of act4Buttons(c)) text('4:кнопки', `> ${x.label}${x.no ? ` | ${x.no}` : ''}`);
+      const tr4 = townList(c).filter((x) => !x.no);
+      if (tr4.length && Math.random() < 0.6) {
+        const t = tr4[Math.floor(Math.random() * tr4.length)];
+        text('4:поезд', t.name), text('4:поезд', t.what), text('4:поезд', t.opp.name);
+        for (const l of act4Act(c, `go_${t.id}`).lines) text('4:поезд', l);
+        cards(c);
+      }
+    }
+    if (c.act2 && !actCard(c) && Math.random() < 0.3) {
+      const ms = memeSides(c).filter((x) => !x.no);
+      for (const x of ms) text('0:дела', x.label);
+      if (ms.length && !memeOpen(c, ms[Math.floor(Math.random() * ms.length)].id)) cards(c);
+    }
     if (Math.random() < 0.3) act1Pay(c, 100);
     if (c.act2 && Math.random() < 0.3) act2Fee(c);
     c.money += 90;
@@ -177,7 +202,8 @@ for (let run = 0; run < RUNS; run++) {
     for (const x of c.log) en(typeof x === 'string' ? x : (x as { text: string }).text);
     for (const x of c.world ?? []) (en(x.name), en(x.story));
   }
-  const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}`;
+  const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}/${c.act4?.ending ?? '-'}`;
+  if (c.act4) act4s.push({ e: c.act4.ending ?? 'НЕ КОНЧИЛСЯ', wins: c.act4.wins, m: c.act4.m ? c.act4.m - c.act4.start + 1 : 0, memes: c.memes?.done.length ?? 0, leak: c.act4.flags.leak, eve: c.act4.flags.eveBy ?? 0 });
   ends[e] = (ends[e] ?? 0) + 1;
   bonds.push(kidBond(c));
   const gk = c.act3?.done.includes('g3') ? Object.keys(c.act3.flags).filter((k) => /^gus(Side|Safe|Tea|Gone|Caught)$/.test(k) && c.act3!.flags[k]).join('+') : 'no g3';
@@ -189,7 +215,8 @@ for (let run = 0; run < RUNS; run++) {
 }
 console.log('endings', ends, 'softlocks', locks);
 console.log('cards seen', Object.entries(seen).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, n]) => `${k}×${n}`).join(' '));
-for (const act of [1, 2, 3]) {
+console.log('act 4', act4s.map((x) => Object.values(x).join('/')).join('  '), '(end/towns/draw day/memes/who sold/eve)');
+for (const act of [1, 2, 3, 4]) {
   const d = pace.filter((x) => x.act === act);
   const gaps = d.slice(1).flatMap((x, i) => (x.run === d[i].run ? [x.day - d[i].day] : []));
   const combos: Record<string, number> = {};
@@ -199,7 +226,7 @@ for (const act of [1, 2, 3]) {
 console.log('plays', plays);
 console.log('Гусь', gusEnds, gusSums.sort((x, y) => x - y).join(' '));
 if (DUMP) console.log(outs);
-console.log('summary lines (least per act)', [1, 2, 3].map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
+console.log('summary lines (least per act)', [1, 2, 3, 4].map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);
 if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);

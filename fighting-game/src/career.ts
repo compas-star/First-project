@@ -16,6 +16,8 @@ import { cityNight, needsK, fightToll } from './city';
 import { act1Day, type Act1 } from './act1';
 import { act2Day, type Act2 } from './act2';
 import { act3Day, type Act3 } from './act3';
+import { act4Day, type Act4 } from './act4';
+import { memeDay, type Memes } from './memes';
 import type { KidNote } from './memory';
 import type { Own } from './own';
 import type { PlayState } from './play';
@@ -189,6 +191,10 @@ export interface Career {
   act2?: Act2;
   /** Act 3 of the main story (act3.ts). */
   act3?: Act3;
+  /** Act 4 of the main story (act4.ts). */
+  act4?: Act4;
+  /** The silly side quests (memes.ts). */
+  memes?: Memes;
   /** Food bought to take away (city.ts `pantryOf`): eaten anywhere from the quick bar. */
   pantry?: Partial<Record<'cheap' | 'cafe' | 'sport', number>>;
   /** What happened in the story, newest first (the TV's «Что было»). */
@@ -772,6 +778,8 @@ function endDay(c: Career): string[] {
   out.push(...act1Day(c));
   out.push(...act2Day(c));
   out.push(...act3Day(c));
+  out.push(...act4Day(c));
+  out.push(...memeDay(c));
   out.push(...cupDay(c));
   out.unshift(`— ${dayName(c.day)}, ${weekday(c.day)} —`);
   return out;
@@ -868,7 +876,7 @@ export function buy(c: Career, f: CareerFighter): string | null {
 /** In the draw of a story tournament or the cup that still runs: he cannot leave the team now. */
 export function signedUp(c: Career, f: CareerFighter): boolean {
   const cp = c.ladder?.cup;
-  return (!!cp && !cp.done && cp.ours === f.id) || [c.act3?.bk, c.act3?.ch].some((b) => !!b && !b.done && b.ours === f.id);
+  return (!!cp && !cp.done && cp.ours === f.id) || [c.act3?.bk, c.act3?.ch, c.act4?.ch].some((b) => !!b && !b.done && b.ours === f.id);
 }
 
 export function sell(c: Career, f: CareerFighter): string | null {

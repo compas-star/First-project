@@ -475,6 +475,8 @@ export interface A1Fight {
   opp: CareerFighter;
   /** What the story gives ours for this fight (a cutman in the corner...). */
   boost?: (p: FighterParams) => void;
+  /** A side quest's fight (memes.ts), not the act's. */
+  meme?: boolean;
   /** Who fights for us (default: the picked fighter). */
   who?: CareerFighter;
   tier: Tier;

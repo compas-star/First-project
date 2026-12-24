@@ -4,6 +4,7 @@
 // for any career whose act 1 is over (old saves too), on the next check.
 import { kidRemember, decisions } from './memory';
 import { OWN_CARDS, ownDue } from './own';
+import { GUS_CARDS } from './gus';
 import {
   makeFighter, short, save, classOf, addRel, rating, MAX_ROSTER,
   type Career, type CareerFighter, type FightResult, type Tier,
@@ -784,6 +785,8 @@ const CARDS: Card[] = [
       return { lines: ['Сёма сильнее. «Химики» остаются — и перед турниром придут снова. Энергия −40'] };
     } } }) }],
   },
+  // --- Гусь (gus.ts) ---
+  { ...GUS_CARDS.g1, when: (c, a) => day2(c, a) >= 7 },
   // --- Our own fighter's story (own.ts) ---
   { ...OWN_CARDS.o1, when: (c, a) => day2(c, a) >= 2 && ownDue(c, 1) },
   { ...OWN_CARDS.o2, when: (c, a) => day2(c, a) >= 19 && ownDue(c, 2, 9) },

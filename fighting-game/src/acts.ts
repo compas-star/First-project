@@ -56,7 +56,7 @@ export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1
   c.play = undefined;
   const o = card?.opts.find((x) => x.id === opt);
   if (card && o?.play && !o.no) {
-    c.play = { id: o.play, card: card.id, node: 0, score: 0, slips: 0 };
+    c.play = { id: o.play, card: card.id, node: 0, score: PLAYS[o.play].start?.(c) ?? 0, slips: 0 };
     save(c);
     return { lines: [] };
   }

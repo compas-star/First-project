@@ -6,6 +6,7 @@
 //  whom  — two places at once, one choice, a clock.
 // The end of a play picks one of the card's hidden options (`win`, `lose`...), so what follows is
 // written in the act like any other choice.
+import { gusSum } from './memory';
 import { STAT_INFO, type Career, type CareerFighter, type StatKey } from './career';
 
 export interface PlayState {
@@ -43,12 +44,35 @@ export interface Play {
   time?: number;
   /** What the clock running out looks like. */
   late?: string;
+  /** talk: a head start or a handicap from what was before. */
+  start?(c: Career): number;
   nodes: Node[];
 }
 
 const kidIn = (c: Career) => c.roster.some((x) => x.name.includes('Тимоха'));
 
 export const PLAYS: Record<string, Play> = {
+  // Act 3: Гусь with a thermos on his knees, between Бархат and us.
+  gusTalk: {
+    kind: 'talk', start: (c) => (gusSum(c) >= 2 ? 1 : 0),
+    nodes: [
+      { text: 'Гусь крутит крышку термоса туда и обратно. «Он говорит: последний раз, Гусев, и мы в расчёте».', opts: [
+        { label: '«Ты сам веришь, что последний?»', d: 1, say: '«Я людям это говорил двадцать лет, — вздыхает Гусь. — Ни разу не было последним».' },
+        { label: '«Я тебе морду набью»', d: -1, say: '«Это можно, — кивает Гусь. — Это всем можно».' },
+        { label: '«Сколько он тебе платит?»', d: 0, say: '«Нисколько. В этом вся красота».' },
+      ] },
+      { text: (c) => `Гусь достаёт свою тетрадь, находит твою страницу. ${gusSum(c) >= 2 ? '«Тут больше хорошего. Я сам удивился».' : '«Тут всякое записано».'}`, opts: [
+        { label: '«Вырви её»', d: 0, say: '«Из тетради нельзя вырывать. Развалится».' },
+        { label: '«А на тебя есть страница?»', d: 1, say: 'Гусь листает к началу. Первая страница. Пустая. Он смотрит на неё очень долго.' },
+        { label: '«Мне всё равно, что там»', d: -1, say: 'Гусь закрывает тетрадь. Аккуратно, чтобы не помять.' },
+      ] },
+      { text: '«Если я ему откажу, мне в этом городе чаю никто не нальёт».', opts: [
+        { label: '«Уезжай, пока не поздно»', d: 0, say: '«Куда? У меня тут все должники».' },
+        { label: '«Твои проблемы»', d: -1, say: '«Мои», — соглашается Гусь.' },
+        { label: 'Поставить чайник', d: 1, say: 'Чайник шумит. Ты спрашиваешь, сколько ложек. У Гуся дрожит подбородок: «Две».' },
+      ] },
+    ],
+  },
   // Act 1: the foreman owes $135.
   foreman: {
     kind: 'talk',

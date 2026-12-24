@@ -42,7 +42,7 @@ import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, 
 import { act2Fee, inSewer } from './act2';
 import { act3Act, act3BrFight, act3Sides, BK_PRIZE, CH_PRIZE } from './act3';
 import { tapesNote } from './tapes';
-import { decisions, kidNotes, kidFeel } from './memory';
+import { decisions, kidNotes, kidFeel, gusLedger, gusFeel } from './memory';
 import { brMine, brPerson, brTonight, brCoef, brOurs, brDecide, brCount, brBet, ROUND_NAME } from './bracket';
 
 export interface CareerHooks {
@@ -481,8 +481,10 @@ export class CareerUi {
         const recap = past.length ? `<details class="newsbox"><summary class="h2">📖 Что было</summary>${past.map((x) => `<div>${esc(x)}</div>`).join('')}</details>` : '';
         const box = (t: string, rows: string[]) => (rows.length ? `<details class="newsbox"><summary class="h2">${t}</summary>${rows.map((x) => `<div>${esc(x)}</div>`).join('')}</details>` : '');
         const kidBox = c.roster.some((x) => x.name.includes('Тимоха')) && kidNotes(c).length ? box(`🧒 Тимоха ${kidFeel(c)}`, kidNotes(c).slice(0, 14).map((x) => `${x.v > 0 ? '💚' : x.v < 0 ? '💔' : '✖'} ${x.text}`)) : '';
+        const gl = gusLedger(c);
+        const gusBox = gl.length ? box(`📒 Гусь ${gusFeel(c)}`, gl.map((x) => `${x.v > 0 ? '➕' : x.v < 0 ? '➖' : '•'} ${x.text}`)) : '';
         const sums = ([1, 2, 3] as const).filter((n) => [c.act1, c.act2, c.act3][n - 1]?.done.includes('end')).map((n) => box(`Акт ${n}: твои решения`, decisions(c, n))).join('');
-        return `${head('Телевизор')}${card || '<div class="fnote">По телевизору ничего нового.</div>'}${kidBox}${recap}${sums}
+        return `${head('Телевизор')}${card || '<div class="fnote">По телевизору ничего нового.</div>'}${kidBox}${gusBox}${recap}${sums}
           ${tape ? '<button type="button" data-act="a1tape">📼 Кассета Михалыча «Урок 1» · часть дня</button>' : ''}
           <div class="newsbox"><div class="h2">Новости боёв</div>${(c.news ?? []).slice(0, 4).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
       }

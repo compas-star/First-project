@@ -557,6 +557,14 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   «Десант»; Тимоха remembers), k3 `yards` (run instead of a fight before the tournament), act 3 hn
   `suits`, c4 `fence`, p2 `barge`, v1 `laundry`. The fight stays as a choice nearly everywhere.
   `scenecheck` prints how the plays end; test pages: scratchpad `play.cjs`.
+- **Гусь to the end** (`gus.ts`; user approved: he mattered only in act 1): `gusLedger` in memory.ts is
+  derived from the acts' flags (nothing extra saved, old saves work): `gusSum` >= 4 ours, 0..3 wavers,
+  < 0 theirs (`gusMood`); >= 2 = he opens Старый Лис's gate honestly (`gusTrue`). Cards: act 2 `g1`
+  (the cobbler's $100), act 3 `g2` from act day 20 (he owes Бархат $1500: pay all / 5 Mondays x $150
+  `gusWeek` / fight the collector / refuse), `g3` after the semi-final: ours = Бархат's judges book
+  (`gusSide`, honest judges, `honest()`) or spare him (`gusSafe`, strength +4%); wavers = play `gusTalk`;
+  theirs = a thermos (`gusTea` = cardio x0.88 in the final, can be refused, or his debt paid). Shown in
+  the TV sheet («📒 Гусь ...»), the final's preview (`gusNote`), the hall and the endings.
 - District clubs (stage 2, user: no wrestlers, Russian boxers etc., recognisable looks):
   «Железный кулак» (Шрам's, Thai, skin `ironfist`: black/gold), «Красный Октябрь» (Soviet
   boxing school, `sovboxer`: red vest + trunks, white boots), «Десант» (veterans, `vdv`:

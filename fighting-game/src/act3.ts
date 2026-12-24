@@ -19,6 +19,8 @@ import { ladder } from './clubs';
 import { waited, kid, gus, kirpich, shatun, scar as scarOf, P, homeMap, type A1Fight, type Act1Card } from './act1';
 import type { FighterParams } from './config';
 import { kidBond, kidCold, kidFeel, kidNotes, kidRemember, kidWrite, decisions } from './memory';
+import { GUS_CARDS, gusWeek, gusNote, gusHall, gusLast } from './gus';
+import { gusSum } from './memory';
 import { OWN_CARDS, ownDue, ownInHall, ownLast } from './own';
 import { makeBracket, brMine, brPerson, brDecide, brDay, brTonight, type Bracket } from './bracket';
 import type { SceneSpec, SceneLine } from './cutscenes';
@@ -841,6 +843,9 @@ const CARDS: Card[] = [
     ],
   },
   // Our own fighter's story (own.ts).
+  // --- Гусь (gus.ts) ---
+  { ...GUS_CARDS.g2, gap: 4, when: (c, a) => ad(c, a) >= 20 && (!a.m || mday(c, a) < 26) },
+  { ...GUS_CARDS.g3, gap: 2, when: (c, a) => !!a.flags.sfWon && did(a, 'l3') && !a.flags.sold && c.day < finalDay(a) },
   { ...OWN_CARDS.o1, when: (c, a) => ad(c, a) >= 3 && ownDue(c, 1) },
   { ...OWN_CARDS.o2, when: (c, a) => ad(c, a) >= 14 && ownDue(c, 2, 9) },
   { ...OWN_CARDS.o3, gap: 4, when: (c, a) => mday(c, a) >= 20 && ownDue(c, 3, 9) },
@@ -1380,12 +1385,17 @@ const kidHere = (c: Career, a: Act3) => !a.flags.kidGone && (!!a.flags.cutman ||
 const worst = (c: Career) => [...kidNotes(c)].filter((x) => x.v < 0).sort((x, y) => x.v - y.v)[0];
 
 /** Who is there for him tonight, and what it gives (the preview of the final). */
+/** The final's judges are clean: the old book came out, or Гусь brought Бархат's own. */
+const honest = (a: Act3) => !!(a.flags.bookScar || a.flags.bookNika || a.flags.gusSide);
+
 function finalNote(c: Career, a: Act3): string | undefined {
   const out: string[] = [];
   if (kidHere(c, a) && kidBond(c) >= 4) out.push('Тимоха в углу: выносливость +5%.');
   else if (!kidHere(c, a) && kidIn(c)) out.push('Тимоха не пришёл в угол: слишком часто ты его подводил.');
   const own = ownInHall(c);
   if (own) out.push(`В зале ${own}: выносливость +5%.`);
+  const g = gusNote(c);
+  if (g) out.push(g);
   return out.join(' ') || undefined;
 }
 
@@ -1418,8 +1428,8 @@ export function allies(c: Career, a: Act3): string[] {
   return out;
 }
 
-/** Гусь plays straight with us only if we beat him fairly or paid him all (act 1). */
-const gusTrue = (c: Career) => !!c.act1?.flags.gusAlly || (c.act1?.ending === 'ours' && (c.act1?.debt ?? 1) <= 0 && c.act1?.plan === 'pay');
+/** Гусь plays straight with us if his ledger says so (gus.ts, memory.ts). */
+const gusTrue = (c: Career) => gusSum(c) >= 2;
 
 
 /** Men of the city and the district about a rating, not yet taken. */
@@ -1606,6 +1616,8 @@ export function act3BrFight(c: Career, which: 'bk' | 'ch'): A1Fight | null {
       corner(a)(p);
       if (kidHere(c, a) && kidBond(c) >= 4) p.cardio = (p.cardio ?? 1) * 1.05;
       if (ownInHall(c)) p.cardio = (p.cardio ?? 1) * 1.05;
+      if (a.flags.gusTea) p.cardio = (p.cardio ?? 1) * 0.88;
+      if (a.flags.gusSafe) p.strength *= 1.04;
     } : corner(a),
     note: fin ? finalNote(c, a) : undefined,
     opp, tier, title: `${br.name}, ${ROUNDS3[r]}: ${short(f)} против ${short(opp)}`,
@@ -1621,7 +1633,7 @@ export function act3BrFight(c: Career, which: 'bk' | 'ch'): A1Fight | null {
       let won = res.won;
       const lines: string[] = [];
       // Бархат's judges: a final won on points is given to Титан unless the book came out.
-      if (fin && won && !res.ko && !a.flags.bookScar && !a.flags.bookNika) {
+      if (fin && won && !res.ko && !honest(a)) {
         won = false;
         lines.push('Решение судей… Титан! Зал свистит. Судьи Бархата отдали бой ему');
       }
@@ -1801,8 +1813,10 @@ function alliesScene(c: Career, f: CareerFighter, a: Act3): SceneSpec {
 function finalScene(c: Career, f: CareerFighter, opp: CareerFighter, a: Act3): SceneSpec {
   const lines: SceneLine[] = [
     { who: null, text: 'ФИНАЛ ЧЕМПИОНАТА ГОРОДА', shot: 'wide', act: (s) => (s.scene!.dist = 0.9) },
-    { who: null, text: `На трибунах знакомые лица: ${['тётя Валя с тазиком', c.act1?.flags.kirpichRespect ? 'Кирпич в пиджаке' : 'Гусь с чаем', ...allies(c, a).filter((x) => x.startsWith('«')).slice(0, 2)].join(', ')}`, shot: 'low' },
+    { who: null, text: `На трибунах знакомые лица: ${['тётя Валя с тазиком', c.act1?.flags.kirpichRespect ? 'Кирпич в пиджаке' : 'дядя Паша с фонариком', ...allies(c, a).filter((x) => x.startsWith('«')).slice(0, 2)].join(', ')}`, shot: 'low' },
   ];
+  const g = gusHall(c);
+  if (g) lines.push(g);
   const own = ownInHall(c);
   if (own) lines.push({ who: null, text: own === 'Аня' ? 'Первый ряд. Аня с аптечкой на коленях' : own === 'отец' ? 'Первый ряд. Отец в выглаженной рубашке' : c.own?.good ? 'Верхний ряд. Сорок человек держат простыню: «ШЕСТАЯ КРОВАТЬ»' : 'Первый ряд. Санёк в твоей куртке, рукава до колен', shot: 'close0' });
   else if ((c.own?.step ?? 0) >= 3) lines.push({ who: null, text: 'В первом ряду одно место пустое', shot: 'low' });
@@ -1834,8 +1848,9 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
         ...(a.flags.kidGone ? [] : a.flags.cutman ? [{ who: 2 as const, name: 'Тимоха', text: 'Я же говорил — за нас двоих! Кто-нибудь, подержите костыль!', shot: 'orbit0' as const }] : kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Мама в зале! Она всё знает! Она сказала — хорошие шахматы!', shot: 'orbit0' as const }] : []),
         ...ownLast(c, true),
         ...(a.flags.crossed ? [{ who: null as null, text: 'Лис в первом ряду рвёт билеты. Его десять тысяч у тебя в кармане', shot: 'low' as const }] : []),
-        ...(a.flags.bookScar || a.flags.bookNika ? [{ who: null as null, text: 'Бархата уводят из зала двое в форме', shot: 'low' as const }] : []),
-        { who: null, text: a.flags.bookScar || a.flags.bookNika ? 'Телеграмма: «Чемпионат страны. Ждём». Внизу приписка от руки: «Бархат — это ещё не самое страшное»' : 'Телеграмма: «Чемпионат страны. Ждём». И где-то в столице звонит телефон Бархата', shot: 'wide' },
+        ...gusLast(c, true),
+        ...(honest(a) ? [{ who: null as null, text: 'Бархата уводят из зала двое в форме', shot: 'low' as const }] : []),
+        { who: null, text: honest(a) ? 'Телеграмма: «Чемпионат страны. Ждём». Внизу приписка от руки: «Бархат — это ещё не самое страшное»' : 'Телеграмма: «Чемпионат страны. Ждём». И где-то в столице звонит телефон Бархата', shot: 'wide' },
       ],
     };
   const oldMan = a.flags.nikGone ? null : { who: 2 as const, name: 'Николаич', text: 'Ещё год. Слышишь? Михалыч свой первый тоже проиграл.', shot: 'top' as const };
@@ -1877,7 +1892,7 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
         ...(a.flags.lostTitan ? [{ who: null, text: 'Титан подаёт руку. Зал встаёт', shot: 'low' as const }] : [{ who: null, text: 'Лампы под потолком. Счёт где-то далеко', shot: 'top' as const }]),
         ...(oldMan ? [oldMan] : []),
         ...(kidHere(c, a) && kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Я полотенце не кинул. Ты бы мне не простил.', shot: 'top' as const }] : []),
-        ...((a.flags.lostRound ?? 1) === 3 ? ownLast(c, false) : []),
+        ...((a.flags.lostRound ?? 1) === 3 ? [...ownLast(c, false), ...gusLast(c, false)] : []),
       ],
     };
   }
@@ -2124,6 +2139,7 @@ export function act3Day(c: Career): string[] {
   const out: string[] = [];
   // Тимоха's line needs no fight: settled once the call would have come.
   if (!a.flags.kidBout && did(a, 't3') && !a.flags.kidDone) a.flags.kidDone = 1;
+  out.push(...gusWeek(c));
   // Side lines' perks on Mondays: тётя Валя's pies, the sponsor.
   if ((c.day - 1) % 7 === 0) {
     if (a.flags.valyaSafe) {

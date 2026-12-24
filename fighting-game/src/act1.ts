@@ -1359,6 +1359,7 @@ export function act1Day(c: Career): string[] {
       out.push(`Платёж Гусю $${due}. Осталось $${a.debt}`);
     } else {
       a.debt += 100;
+      a.flags.gusMissed = 1;
       out.push(`Нечем платить Гусю: долг +$100 (теперь $${a.debt})${did(a, 's4') ? '' : '. Завтра в подворотне будет ждать Кирпич'}`);
       if (!did(a, 's4')) a.kirpichDay = Math.min(a.kirpichDay, c.day + 1);
     }

@@ -91,6 +91,44 @@ export const kidCold = (c: Career): boolean => kidBond(c) <= -3;
 
 const inTeam = (c: Career) => c.roster.some((x) => x.name.includes('Тимоха'));
 
+/** Гусь's ledger on our fighter, told from what happened in all three acts (gus.ts). */
+export function gusLedger(c: Career): { v: number; text: string }[] {
+  const out: { v: number; text: string }[] = [];
+  const add = (on: unknown, v: number, text: string) => {
+    if (on) out.push({ v, text });
+  };
+  const a1 = c.act1;
+  const f1 = a1?.flags ?? {};
+  const f2 = c.act2?.flags ?? {};
+  const f3 = c.act3?.flags ?? {};
+  add(a1?.plan === 'pay', 1, 'Договорились по понедельникам.');
+  add(f1.gusMissed, -1, 'Понедельник пропустил.');
+  add(a1?.ending === 'ours' && a1.debt <= 0, 1, 'Долг отдал. До купюры.');
+  add(f1.taunt, -1, 'Передал через Кирпича: «Следующий — он». Невежливо.');
+  add(f1.gusAlly, 2, 'Дрался со мной честно. Руку подал.');
+  add(a1?.done.includes('s8f') && !f1.gusAlly, 1, 'Вышел со мной для души. Проиграл. Не ныл.');
+  add(a1?.ending === 'deal', -1, 'Продал подвал Шраму. За спиной.');
+  add(f2.gusShoes, 2, 'Заплатил за Семёныча. Сто. Сам.');
+  add(f2.gusStood, 0, 'Стоял рядом у Семёныча. Молчал.');
+  add(f2.gusLeft, -1, 'Пятый этаж. Не пошёл.');
+  add(f3.gusPaid, 4, 'Отдал за меня полторы тысячи. Расписку не взял.');
+  add(f3.gusWeeks, 1, 'Платит за меня по понедельникам.');
+  add(f3.gusKept, 3, 'Платил за меня пять понедельников. Все пять.');
+  add(f3.gusMissed, -1, 'Обещал платить за меня. Не смог.');
+  add(f3.gusFought === 2, 3, 'Вышел за меня драться. Победил.');
+  add(f3.gusFought === 1, 2, 'Вышел за меня драться. Проиграл. Всё равно вышел.');
+  add(f3.gusRefused, -3, 'Пришёл к нему в долгах. Он вернул мне мои же слова.');
+  add(f3.gusBetray, 0, 'Запер за ним ворота. Это уже мой долг.');
+  return out;
+}
+export const gusSum = (c: Career): number => gusLedger(c).reduce((s, x) => s + x.v, 0);
+/** Whose side he takes when Бархат calls. */
+export const gusMood = (c: Career): 'ours' | 'wavers' | 'theirs' => (gusSum(c) >= 4 ? 'ours' : gusSum(c) >= 0 ? 'wavers' : 'theirs');
+export const gusFeel = (c: Career): string => {
+  const b = gusSum(c);
+  return b >= 4 ? 'должен тебе и помнит это' : b >= 2 ? 'уважает тебя' : b >= 0 ? 'пока считает' : 'записал тебя в должники';
+};
+
 /** The act's choices and what came of them (the end card and «Что было»). */
 export function decisions(c: Career, act: 1 | 2 | 3): string[] {
   const out: string[] = [];
@@ -120,6 +158,8 @@ export function decisions(c: Career, act: 1 | 2 | 3): string[] {
     add(a2.kirpichGym, 'Позвал Кирпича в зал → удар стал сильнее');
     add(a2.stalTalk, 'Поговорил со Сталью в пять утра → он забрал твои бинты');
     add(a2.promise, 'Дал Шраму слово про сына → он это помнит');
+    add(a2.gusShoes, 'Отдал сотню за сапожника → Гусь это записал');
+    add(a2.gusLeft, 'Не пошёл с Гусем → он поднялся один');
     add(a2.fixLay, 'Лёг за деньги Лиса → Лис знает твою цену');
     add(a2.lisEnemy, 'Взял деньги Лиса и не лёг → он ждёт случая');
     add(a2.marketUnion, 'Поднял рынок → сорок человек встали рядом');
@@ -143,6 +183,12 @@ export function decisions(c: Career, act: 1 | 2 | 3): string[] {
     add(f.bookNika, 'Отдал книгу Нике → о Бархате узнал весь город');
     add(f.bookKeep, 'Продал молчание про книгу → судьи остались у Бархата');
     add(f.nikGone, 'Рассказал про конверт → Николаич ушёл');
+    if (f.gusSide) add(1, 'Гусь выбрал тебя → принёс тетрадь Бархата с судьями');
+    else if (f.gusSafe) add(1, 'Пожалел Гуся → он подсказал, куда бить Титана');
+    else if (f.gusTea) add(1, 'Выпил чай Гуся → в финале не хватило дыхания');
+    else if (f.gusCaught) add(1, 'Не стал пить чай Гуся → он ушёл ни с чем');
+    else add(f.gusGone, 'Не убедил Гуся → он исчез');
+    if (!f.gusSide && !f.gusSafe) add(f.gusRefused, 'Вернул Гусю его же слова → он их запомнил');
     add(f.podkovaLost, 'Не удержал «Подкову» → бар у Бархата');
     if (f.cutman) add(1, 'Не бросил Тимоху в больнице → он твой катмен');
     else if (f.kidGone) add(1, 'Тимохи больше нет рядом');

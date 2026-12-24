@@ -1,0 +1,153 @@
+// What Тимоха remembers of the player's choices, and what each act's choices led to.
+// The entries are his own words: the act-3 card «Тетрадь» reads them out, the TV sheet lists them,
+// and their sum (`kidBond`) decides whether he stands in the corner at the city final.
+import type { Career } from './career';
+
+export interface KidNote {
+  v: number;
+  text: string;
+  day: number;
+}
+
+/** By act:card:option — how much it means to him, and how he writes it down. */
+const KID: Record<string, [number, string]> = {
+  '1:s6:take': [2, 'Неделю стоял у окна. Сказал: «Заходи».'],
+  '1:s6:roofs': [-1, 'Про крыши спросил. А в команду не взял.'],
+  '1:s6:home': [-2, 'Сказал: «Иди домой, пацан». Я пошёл. Не домой.'],
+  '1:w2:talk': [1, 'Не отпустил меня к Шраму. А там кондиционер.'],
+  '1:w2:let': [-1, 'Звали к Шраму. Сказал: «Решай сам». Я хотел, чтобы он сказал «останься».'],
+  '2:kd:take': [2, 'Две недели за ним ходил. Сказал: «Заходи».'],
+  '2:kd:home': [-2, 'Сказал: «Иди домой, пацан». Я пошёл. Не домой.'],
+  '2:s6:go': [1, 'Мой первый бой. Он стоял в моём углу. Мне так было не страшно.'],
+  '3:t1:take': [1, 'Взял меня в город. Я несу ведро. Это важное ведро.'],
+  '3:t1:early': [-1, 'Сказал: «Рано, качайся». Качаюсь.'],
+  '3:t2:give': [2, 'Дал двести долларов маме на лекарства. Не спросил, когда отдам.'],
+  '3:t2:later': [-1, 'Просил маме на лекарства. Сказал: «Разберёмся потом».'],
+  '3:t3:yes': [-1, 'Разрешил драться у Бархата. Я думал, он скажет «нет».'],
+  '3:t3:self': [-1, 'Опять: «Решай сам».'],
+  '3:t3:no': [1, 'Не пустил к Бархату. Я злился. Зря.'],
+  '3:t4:warn': [1, 'Говорил мне про Бархата. Я не слушал.'],
+  '3:t4:pay': [2, 'Отдал мне свои триста долларов, чтобы я не дрался. Свои.'],
+  '3:t4:mock': [-2, 'Смеялся над моими перчатками. При всех.'],
+  '3:t5:come': [2, 'Позвонил ему ночью. Приехал. С полотенцем.'],
+  '3:t5:talk': [1, 'Ночью по телефону уговаривал не выходить.'],
+  '3:t5:fine': [-2, 'Позвонил ему ночью. Сказал: «Справишься».'],
+  '3:t7:pay': [2, 'Заплатил за операцию. Шестьсот. Мне сказал — «скидка была».'],
+  '3:t7:sit': [2, 'Больница. Сидел до ночи. Просто сидел.'],
+  '3:t7:revenge': [-1, 'Больница. Ушёл искать Мясника. А я хотел, чтобы остался.'],
+  '3:t9:back': [1, 'Сказал: «Швабра там же». Значит, ждал.'],
+  '3:t9:fair': [2, 'Сказал: «Я тоже виноват». Мне взрослые так не говорили.'],
+  '3:k2:go': [1, 'Три вечера держал мне лапы. Потом стоял в углу.'],
+};
+
+/** Saves from before the notebook: what can still be told from the acts' flags. */
+function log(c: Career): KidNote[] {
+  if (c.kidLog) return c.kidLog;
+  const out: KidNote[] = [];
+  const put = (k: string) => out.unshift({ v: KID[k][0], text: KID[k][1], day: 0 });
+  const a1 = c.act1?.flags ?? {};
+  const a3 = c.act3;
+  if (a1.kid) put(c.act2?.done.includes('kd') ? '2:kd:take' : '1:s6:take');
+  else if (a1.kidScar || c.act2?.flags.kidBack) put('1:s6:home');
+  if (c.act2?.done.includes('s6') && a1.kid) put('2:s6:go');
+  if (a3) {
+    if (a3.done.includes('t1')) put(a3.why.some((x) => x.includes('Рано')) ? '3:t1:early' : '3:t1:take');
+    if (a3.done.includes('t2')) put(a3.flags.momPaid ? '3:t2:give' : '3:t2:later');
+    if (a3.flags.quarrel) put('3:t4:mock');
+    if (a3.flags.kidDoubt) put('3:t4:pay');
+    if (a3.flags.present) put('3:t5:come');
+    if (a3.flags.opPaid) put('3:t7:pay');
+  }
+  return (c.kidLog = out);
+}
+
+export const kidNotes = (c: Career): KidNote[] => log(c);
+export const kidBond = (c: Career): number => log(c).reduce((s, x) => s + x.v, 0);
+
+/** A choice was made: if it was about Тимоха, he writes it down. Returns the line to show. */
+export function kidRemember(c: Career, act: number, card: string, opt: string): string | null {
+  const e = KID[`${act}:${card}:${opt}`];
+  return e ? kidWrite(c, e[0], e[1]) : null;
+}
+
+export function kidWrite(c: Career, v: number, text: string): string {
+  log(c).unshift({ v, text, day: c.day });
+  return '🧒 Тимоха это запомнил';
+}
+
+export function kidFeel(c: Career): string {
+  const b = kidBond(c);
+  return b >= 6 ? 'стоит за тебя горой' : b >= 2 ? 'верит тебе' : b >= -1 ? 'пока присматривается' : b >= -3 ? 'обижен' : 'почти не верит тебе';
+}
+
+/** He will not come to the corner any more: too many times he was let down. */
+export const kidCold = (c: Career): boolean => kidBond(c) <= -3;
+
+const inTeam = (c: Career) => c.roster.some((x) => x.name.includes('Тимоха'));
+
+/** The act's choices and what came of them (the end card and «Что было»). */
+export function decisions(c: Career, act: 1 | 2 | 3): string[] {
+  const out: string[] = [];
+  const add = (on: unknown, s: string) => {
+    if (on) out.push(s);
+  };
+  const a1 = c.act1?.flags ?? {};
+  const a2 = c.act2?.flags ?? {};
+  const own = c.own;
+  if (act === 1 && c.act1) {
+    add(a1.kirpichRespect, 'Подал Кирпичу руку → он на твоей стороне');
+    add(a1.taunt, 'Посмеялся над Кирпичом → он это запомнил');
+    if (a1.bkJoin) add(1, 'Надел жилет → «Железные кони» за тебя');
+    else if (a1.bkRespect) add(1, 'Не отступил перед «Конями» → они тебя уважают');
+    else add(a1.bkWar, 'Не поладил с «Конями» → война');
+    add(a1.scarEnemy && c.act1.ending !== 'deal', 'Отказал Шраму → он не отстанет');
+    add(a1.marketFriend, 'Заступился за рынок → за смену платят больше');
+    add(a1.pupils, 'Взял учеников → $20 каждый понедельник');
+    add(a1.kidScar, 'Не взял Тимоху → его подобрал Шрам');
+    add(!a1.kidScar && a1.kid && inTeam(c), 'Пустил Тимоху → он в команде');
+    add(own?.why === 'sis', 'Дерёшься ради Ани. Она думает, что ты на стройке');
+    add(own?.why === 'dad', 'Дерёшься из-за отца. Он ещё появится');
+    add(own?.why === 'none', 'Никто не ждёт. Кроме шестой кровати в детдоме');
+  }
+  if (act === 2 && c.act2) {
+    add(a2.mentor, 'Поверил Николаичу → он твой тренер');
+    add(a2.kirpichGym, 'Позвал Кирпича в зал → удар стал сильнее');
+    add(a2.stalTalk, 'Поговорил со Сталью в пять утра → он забрал твои бинты');
+    add(a2.promise, 'Дал Шраму слово про сына → он это помнит');
+    add(a2.fixLay, 'Лёг за деньги Лиса → Лис знает твою цену');
+    add(a2.lisEnemy, 'Взял деньги Лиса и не лёг → он ждёт случая');
+    add(a2.chemOut, 'Побил Сёму → «Химики» ушли из района');
+    add(!a2.chemOut && a2.chemTax, 'Заплатил «Химикам» → они остались в районе');
+    add(a2.desCold, 'Отказал «Десанту» → помощи от них не будет');
+    add(a2.kidWon, 'Стоял в углу Тимохи → он выиграл первый бой');
+    if (own?.step === 2) out.push(...ownLine(c));
+  }
+  if (act === 3 && c.act3) {
+    const f = c.act3.flags;
+    add(f.solo, 'Не подписал контракт → деньги твои, путь длиннее');
+    add(f.cut, `Подписал контракт → Бархат забирал ${f.cut}%`);
+    add(f.gift, 'Взял подарок Лиса → тебя подставили в газете');
+    add(f.stalFriend && !f.stalEnemy, 'Позвал Сталь в зал → он тренировался с тобой');
+    add(f.stalEnemy, 'Подколол Сталь → он отнёс Бархату твои кассеты');
+    add(f.bookScar, 'Отдал книгу Шраму → судьи на финале честные');
+    add(f.bookNika, 'Отдал книгу Нике → о Бархате узнал весь город');
+    add(f.bookKeep, 'Продал молчание про книгу → судьи остались у Бархата');
+    add(f.nikGone, 'Рассказал про конверт → Николаич ушёл');
+    add(f.podkovaLost, 'Не удержал «Подкову» → бар у Бархата');
+    if (f.cutman) add(1, 'Не бросил Тимоху в больнице → он твой катмен');
+    else if (f.kidGone) add(1, 'Тимохи больше нет рядом');
+    else if ((f.kidHurt ?? 0) > 0) add(1, 'Отпустил Тимоху к Мяснику → шрам остался');
+    else add(f.kidSafe, 'Отговорил Тимоху → он цел');
+    if ((own?.step ?? 0) >= 2) out.push(...ownLine(c));
+  }
+  if (act !== 1 && inTeam(c)) out.push(`Тимоха ${kidFeel(c)}`);
+  return out;
+}
+
+function ownLine(c: Career): string[] {
+  const o = c.own!;
+  const near = o.step >= 3 ? o.hall : o.good;
+  if (o.why === 'sis') return [near ? 'Перестал врать Ане → она рядом' : 'Держишь Аню подальше → она молчит'];
+  if (o.why === 'dad') return [near ? 'Не прогнал отца → он ходит на твои бои' : 'Не пустил отца обратно → место в зале пустое'];
+  return [near ? 'Помог детдому → шестая кровать болеет за тебя' : 'Детдом ждал тебя → не дождался'];
+}

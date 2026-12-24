@@ -9,6 +9,7 @@ import { act2Fee } from '../src/act2';
 import { act3Buttons, act3Act, act3BrFight, act3Sides } from '../src/act3';
 import { brCount } from '../src/bracket';
 import { ambushFight, ambushDone, ladder } from '../src/clubs';
+import { kidBond } from '../src/memory';
 import type { SceneSpec } from '../src/cutscenes';
 const RUNS = Number(process.argv[2] ?? 60);
 const DUMP = process.argv[3] === 'dump';
@@ -21,6 +22,9 @@ const days: Record<number, number> = {};
 let RUN = 0;
 const ends: Record<string, number> = {};
 let locks = 0;
+const sums: [number, number][] = [];
+const bonds: number[] = [];
+const own: Record<string, number> = {};
 
 function text(at: string, t: string, quiet = false): void {
   if (/undefined|NaN|null|\[object|\$\{|\.\.(?!\.)|  | \.|«»|\$-/.test(t) || (!t && !quiet)) bad.add(`${at}: ${t || '(пусто)'}`);
@@ -46,6 +50,7 @@ function fight(c: Career, at: string, ft: A1Fight | undefined): void {
   if (!ft) return;
   const f = ft.who ?? c.roster[0];
   text(at, ft.title);
+  if (ft.note) text(at, ft.note);
   film(`${at} до боя`, ft.pre);
   const won = Math.random() < 1 / (1 + Math.exp((rating(ft.opp) - rating(f)) / 8));
   const res = actFightDone(c, f, ft, { won, ko: Math.random() < 0.6, reason: 'нокаут', trauma: 0, body: 0, broken: 0 } as never);
@@ -71,6 +76,8 @@ function cards(c: Career): void {
     }
     text(at, `${card.title} / ${card.who}`);
     text(at, card.text);
+    for (const x of card.sum ?? []) text(`${at} итоги`, x);
+    if (card.sum) sums.push([act, card.sum.length]);
     if (card.film) {
       const s = actFilm(c);
       if (!s) bad.add(`${at}: card says film, none there`);
@@ -143,6 +150,9 @@ for (let run = 0; run < RUNS; run++) {
   }
   const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}`;
   ends[e] = (ends[e] ?? 0) + 1;
+  bonds.push(kidBond(c));
+  const o = `${c.own?.why}:${c.own?.step}${c.own?.hall ? ' in the hall' : ''}`;
+  own[o] = (own[o] ?? 0) + 1;
 }
 console.log('endings', ends, 'softlocks', locks);
 console.log('cards seen', Object.entries(seen).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, n]) => `${k}×${n}`).join(' '));
@@ -153,6 +163,7 @@ for (const act of [1, 2, 3]) {
   for (const x of d) if (x.ids.length > 1) combos[x.ids.join('+')] = (combos[x.ids.join('+')] ?? 0) + 1;
   console.log(`act ${act}: ${(days[act] / RUNS).toFixed(0)} days, story on ${(d.length / RUNS).toFixed(1)} of them, gap ${(gaps.reduce((x, y) => x + y, 0) / gaps.length).toFixed(1)}, next day ${gaps.filter((g) => g === 1).length}/${gaps.length}, several a day: ${Object.entries(combos).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k}×${n}`).join(' ')}`);
 }
+console.log('summary lines (least per act)', [1, 2, 3].map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);
 if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);

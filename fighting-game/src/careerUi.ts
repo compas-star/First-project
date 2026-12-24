@@ -42,6 +42,7 @@ import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, 
 import { act2Fee, inSewer } from './act2';
 import { act3Act, act3BrFight, act3Sides, BK_PRIZE, CH_PRIZE } from './act3';
 import { tapesNote } from './tapes';
+import { decisions, kidNotes, kidFeel } from './memory';
 import { brMine, brPerson, brTonight, brCoef, brOurs, brDecide, brCount, brBet, ROUND_NAME } from './bracket';
 
 export interface CareerHooks {
@@ -204,7 +205,7 @@ export class CareerUi {
   private a1Fight(fight: A1Fight): void {
     const c = this.c;
     const f = fight.who ?? storyMan(c);
-    this.toPrep({ me: f, opp: fight.opp, tier: fight.tier, title: fight.title, note: fight.note ?? tapesNote(c, fight.opp) ?? undefined, go: (tweak) => this.a1Go(fight, f, tweak) });
+    this.toPrep({ me: f, opp: fight.opp, tier: fight.tier, title: fight.title, note: [fight.note, tapesNote(c, fight.opp)].filter(Boolean).join(' ') || undefined, go: (tweak) => this.a1Go(fight, f, tweak) });
   }
 
   private a1Go(fight: A1Fight, f: CareerFighter, tweak: (p: FighterParams) => void): void {
@@ -262,6 +263,7 @@ export class CareerUi {
       <div class="h2">🎬 ${esc(card.title)}</div>
       <div class="who">${esc(card.who)}</div>
       <div>${esc(card.text)}</div>
+      ${card.sum?.length && showOpts ? `<div class="sumbox"><div class="h2">Твои решения</div>${card.sum.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
       ${card.film ? `<button type="button" class="${card.watched ? '' : 'primary'}" data-act="a1film">▶ ${card.watched ? 'Пересмотреть сцену' : 'Смотреть сцену'}</button>` : ''}
       ${showOpts ? `<div class="incopts">${card.opts.map((o) => `<button type="button" data-act="a1" data-o="${o.id}" ${o.no ? 'disabled' : ''}>${esc(o.label)}${o.no ? `<br><small>${esc(o.no)}</small>` : ''}</button>`).join('')}</div>` : '<div class="fnote">Сначала посмотри сцену — потом выбор.</div>'}
     </div>`;
@@ -434,7 +436,10 @@ export class CareerUi {
         // The story so far (user: act 2 got lost): the last story lines from the journal.
         const past = (c.storyLog ?? []).slice(0, 12);
         const recap = past.length ? `<details class="newsbox"><summary class="h2">📖 Что было</summary>${past.map((x) => `<div>${esc(x)}</div>`).join('')}</details>` : '';
-        return `${head('Телевизор')}${card || '<div class="fnote">По телевизору ничего нового.</div>'}${recap}
+        const box = (t: string, rows: string[]) => (rows.length ? `<details class="newsbox"><summary class="h2">${t}</summary>${rows.map((x) => `<div>${esc(x)}</div>`).join('')}</details>` : '');
+        const kidBox = c.roster.some((x) => x.name.includes('Тимоха')) && kidNotes(c).length ? box(`🧒 Тимоха ${kidFeel(c)}`, kidNotes(c).slice(0, 14).map((x) => `${x.v > 0 ? '💚' : x.v < 0 ? '💔' : '✖'} ${x.text}`)) : '';
+        const sums = ([1, 2, 3] as const).filter((n) => [c.act1, c.act2, c.act3][n - 1]?.done.includes('end')).map((n) => box(`Акт ${n}: твои решения`, decisions(c, n))).join('');
+        return `${head('Телевизор')}${card || '<div class="fnote">По телевизору ничего нового.</div>'}${kidBox}${recap}${sums}
           ${tape ? '<button type="button" data-act="a1tape">📼 Кассета Михалыча «Урок 1» · часть дня</button>' : ''}
           <div class="newsbox"><div class="h2">Новости боёв</div>${(c.news ?? []).slice(0, 4).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
       }

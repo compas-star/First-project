@@ -535,6 +535,18 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   Тимоха's bout is the day after the call (`boutDay`), the hospital the morning after, the poster >= 3 days
   later. Story fights take one part of the day and 30 energy (`storyToll`). `scenecheck` prints the pace;
   now days with a scene: act 1 ~9 of 21, act 2 ~18 of 46, act 3 ~26 of 113 (tournament nights included).
+- **Тимоха's memory, the acts' summaries, our fighter's own story** (user approved the proposal):
+  `memory.ts`: table `KID` by `act:card:option` -> weight + how Тимоха writes it down; `kidRemember`
+  in every act's Choose adds it to `Career.kidLog` and shows "🧒 Тимоха это запомнил" (old saves are
+  seeded from flags once, `kidNotes` in `actCheck`/`actChoose`). `kidBond` = sum: >= 4 cardio x1.05 at
+  the city final, <= -3 (`kidCold`) he does not come to the corner (unless `cutman`). Act 3 card `tm`
+  «Тетрадь» reads his lines out (apologise = the worst line crossed out). `decisions(c, act)` = the
+  act's choices with their results: end card (`Act1Card.sum`) and the TV sheet, with his list.
+  A new card about Тимоха needs its entry in `KID`. `own.ts` (`Career.own`): `o1` (tape asks why he
+  fights: сестра Аня / отец Виктор / детдом and Санёк), `o2` the person comes (act 2 day 19+), `o3`
+  before the final (poster + 20): `hall` = they sit in the hall, cardio x1.05, lines in the final and
+  the endings (`ownLast`). Аня is voice and captions only (no female body model). The final's
+  preview tells the bonuses (`finalNote`). `scenecheck` also reads summaries, notes, prints the bonds.
 - District clubs (stage 2, user: no wrestlers, Russian boxers etc., recognisable looks):
   «Железный кулак» (Шрам's, Thai, skin `ironfist`: black/gold), «Красный Октябрь» (Soviet
   boxing school, `sovboxer`: red vest + trunks, white boots), «Десант» (veterans, `vdv`:

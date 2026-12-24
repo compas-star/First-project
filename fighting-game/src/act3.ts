@@ -18,6 +18,8 @@ import { partsLeft, storyToll, cannot, DOW, energyOf } from './city';
 import { ladder } from './clubs';
 import { waited, kid, gus, kirpich, shatun, scar as scarOf, P, homeMap, type A1Fight, type Act1Card } from './act1';
 import type { FighterParams } from './config';
+import { kidBond, kidCold, kidFeel, kidNotes, kidRemember, kidWrite, decisions } from './memory';
+import { OWN_CARDS, ownDue, ownInHall, ownLast } from './own';
 import { makeBracket, brMine, brPerson, brDecide, brDay, brTonight, type Bracket } from './bracket';
 import type { SceneSpec, SceneLine } from './cutscenes';
 
@@ -835,6 +837,48 @@ const CARDS: Card[] = [
       } },
     ],
   },
+  // Our own fighter's story (own.ts).
+  { ...OWN_CARDS.o1, when: (c, a) => ad(c, a) >= 3 && ownDue(c, 1) },
+  { ...OWN_CARDS.o2, when: (c, a) => ad(c, a) >= 14 && ownDue(c, 2, 9) },
+  { ...OWN_CARDS.o3, gap: 4, when: (c, a) => mday(c, a) >= 20 && ownDue(c, 3, 9) },
+  // Тимоха's notebook: his own list of what the player said and did.
+  {
+    id: 'tm', title: 'Тетрадь', who: 'Тимоха', gap: 4,
+    when: (c, a) => mday(c, a) >= 12 && kidIn(c) && !a.flags.kidGone && kidSettled(a) && kidNotes(c).length >= 3,
+    text: (c) => {
+      const w = worst(c);
+      return `Тимоха забыл на матах тетрадь. На обложке: «Что говорит тренер». Последняя страница про тебя: он ${kidFeel(c)}.${w ? ` Одно место подчёркнуто дважды: «${w.text.replace(/\.$/, '')}»` : ''}`;
+    },
+    scene: (c, f) => {
+      const n = kidNotes(c);
+      const good = [...n].sort((x, y) => y.v - x.v)[0];
+      const w = worst(c);
+      return {
+        map: home(c), a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
+        lines: [
+          { who: null, text: 'Ночь. На матах забытая тетрадь в клетку. «Что говорит тренер»', shot: 'wide' },
+          { who: null, text: 'Первая страница: «Руки вверх, голова вниз». Подчёркнуто', shot: 'close0' },
+          ...(good && good.v > 0 ? [{ who: 2 as const, name: 'Тимоха (тетрадь)', text: good.text, shot: 'close0' as const }] : []),
+          ...(w ? [{ who: 2 as const, name: 'Тимоха (тетрадь)', text: w.text, shot: 'close0' as const }] : []),
+          { who: null, text: 'Он записывал всё. Каждое твоё слово', shot: 'low' },
+          { who: 0, text: 'Я же просто говорил.', shot: 'close0' },
+        ],
+      };
+    },
+    opts: [
+      { id: 'sorry', label: 'Попросить прощения за подчёркнутое', no: (c) => (worst(c) ? null : 'не про тебя'), run: (c) => {
+        const w = worst(c)!;
+        w.v = 0;
+        addMood(timokha(c), 15);
+        return { lines: ['Тимоха покраснел: «Ты читал? Это личное!» Потом взял ручку и зачеркнул строчку', kidWrite(c, 1, 'Извинился. Первый раз в жизни передо мной извинились.')] };
+      } },
+      { id: 'add', label: 'Дописать: «Тренер тобой гордится»', run: (c) => {
+        addMood(timokha(c), 15);
+        return { lines: ['Утром тетради на месте не было. Тимоха весь день молчал и улыбался', kidWrite(c, 2, '«Тренер тобой гордится». Почерк его. Я проверил.')] };
+      } },
+      { id: 'back', label: 'Положить на место', run: () => ({ lines: ['Ты закрыл тетрадь. Некоторые вещи лучше просто знать'] }) },
+    ],
+  },
   // Бархат answers for the interview or the book.
   {
     id: 'hn', title: 'Чёрные костюмы', who: 'Люди Бархата', gap: 2,
@@ -1294,6 +1338,21 @@ function posterScene(c: Career, f: CareerFighter): SceneSpec {
   };
 }
 
+/** Тимоха stands in our corner at the final: he is with us and has not been let down too often. */
+const kidHere = (c: Career, a: Act3) => !a.flags.kidGone && (!!a.flags.cutman || ((!!a.flags.kidCorner || kidIn(c)) && !kidCold(c)));
+/** The line that hurt him most, if any. */
+const worst = (c: Career) => [...kidNotes(c)].filter((x) => x.v < 0).sort((x, y) => x.v - y.v)[0];
+
+/** Who is there for him tonight, and what it gives (the preview of the final). */
+function finalNote(c: Career, a: Act3): string | undefined {
+  const out: string[] = [];
+  if (kidHere(c, a) && kidBond(c) >= 4) out.push('Тимоха в углу: выносливость +5%.');
+  else if (!kidHere(c, a) && kidIn(c)) out.push('Тимоха не пришёл в угол: слишком часто ты его подводил.');
+  const own = ownInHall(c);
+  if (own) out.push(`В зале ${own}: выносливость +5%.`);
+  return out.join(' ') || undefined;
+}
+
 /** The city champion: a head taller, 118 kg, never lost. */
 export function titanOf(c: Career, f: CareerFighter): CareerFighter {
   return npc(c, story(c), 'a3titan', () => {
@@ -1502,11 +1561,17 @@ export function act3BrFight(c: Career, which: 'bk' | 'ch'): A1Fight | null {
   // He knows now that his thirty-one wins were bought: he hesitates.
   if (a.flags.titanDoubt && opp.name.includes('Титан')) opp = { ...opp, stats: { ...opp.stats, mindSpeed: opp.stats.mindSpeed * 0.92 }, aggression: Math.max(0.2, opp.aggression - 0.15) };
   const fin = which === 'ch' && r === 2;
-  if (fin && !a.flags.kidGone && (a.flags.kidCorner || a.flags.cutman || kidIn(c))) addMood(f, 30);
+  if (fin && kidHere(c, a)) addMood(f, 30);
   const tier: Tier = { ...place('ring', br.len[r]), name: br.name };
   const learns = !!a.flags.tapes && (opp.name.includes('Титан') || (!!a.flags.stalEnemy && opp.name.includes('Сталь')));
   return {
-    tapes: learns, boost: corner(a), who: f,
+    tapes: learns, who: f,
+    boost: fin ? (p) => {
+      corner(a)(p);
+      if (kidHere(c, a) && kidBond(c) >= 4) p.cardio = (p.cardio ?? 1) * 1.05;
+      if (ownInHall(c)) p.cardio = (p.cardio ?? 1) * 1.05;
+    } : corner(a),
+    note: fin ? finalNote(c, a) : undefined,
     opp, tier, title: `${br.name}, ${ROUNDS3[r]}: ${short(f)} против ${short(opp)}`,
     pre: fin ? finalScene(c, f, opp, a) : {
       map: MAP_BY_ID.ring, a: P(f, 0), b: P(opp, 1), dist: 3,
@@ -1702,8 +1767,12 @@ function finalScene(c: Career, f: CareerFighter, opp: CareerFighter, a: Act3): S
     { who: null, text: 'ФИНАЛ ЧЕМПИОНАТА ГОРОДА', shot: 'wide', act: (s) => (s.scene!.dist = 0.9) },
     { who: null, text: `На трибунах знакомые лица: ${['тётя Валя с тазиком', c.act1?.flags.kirpichRespect ? 'Кирпич в пиджаке' : 'Гусь с чаем', ...allies(c, a).filter((x) => x.startsWith('«')).slice(0, 2)].join(', ')}`, shot: 'low' },
   ];
-  if (!a.flags.kidGone && (a.flags.kidCorner || a.flags.cutman || kidIn(c)))
-    lines.push({ who: 2, name: 'Тимоха', text: (a.flags.kidHurt ?? 0) >= 3 ? 'Бинтую. Не дёргайся. За нас двоих.' : 'Бинтую. За нас двоих.', shot: 'close0' });
+  const own = ownInHall(c);
+  if (own) lines.push({ who: null, text: own === 'Аня' ? 'Первый ряд. Аня с аптечкой на коленях' : own === 'отец' ? 'Первый ряд. Отец в выглаженной рубашке' : c.own?.good ? 'Верхний ряд. Сорок человек держат простыню: «ШЕСТАЯ КРОВАТЬ»' : 'Первый ряд. Санёк в твоей куртке, рукава до колен', shot: 'close0' });
+  else if ((c.own?.step ?? 0) >= 3) lines.push({ who: null, text: 'В первом ряду одно место пустое', shot: 'low' });
+  if (!kidHere(c, a) && !a.flags.kidGone && kidIn(c)) lines.push({ who: null, text: 'В углу пусто. Тимоха сидит на последнем ряду. Пришёл, но не подошёл', shot: 'low' });
+  if (kidHere(c, a))
+    lines.push({ who: 2, name: 'Тимоха', text: kidBond(c) >= 6 && (a.flags.kidHurt ?? 0) < 3 ? 'Помнишь, я под окном стоял? Вот. Теперь стою ближе. Бинтую.' : (a.flags.kidHurt ?? 0) >= 3 ? 'Бинтую. Не дёргайся. За нас двоих.' : 'Бинтую. За нас двоих.', shot: 'close0' });
   if (!a.flags.nikGone && c.act2?.flags.mentor) lines.push({ who: 2, name: 'Николаич', text: 'Левое плечо. И не слушай их.', shot: 'close0' });
   if (!opp.name.includes('Титан')) lines.push({ who: null, text: 'Титан выбыл! В финале — другой', shot: 'over1' });
   else lines.push({ who: 1, text: a.flags.titanDoubt ? 'Я прочитал ту книгу. Дай мне хоть одну настоящую.' : a.flags.titanWord ? 'Ты обещал. Не падай просто так.' : 'Тридцать одна победа. Ты будешь тридцать второй.', shot: 'over1' });
@@ -1718,6 +1787,7 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
     return {
       map: MAP_BY_ID.ring, a: P(f, 0), b: P(t, 1), dist: 2.4, extra: { p: P(a.flags.bookScar && !a.flags.scarLearns ? scarOf(c, f) : a.flags.nikGone ? kirpich(c, f) : nik(c, f), 1) }, names: { extra: a.flags.bookScar && !a.flags.scarLearns ? 'Шрам' : a.flags.nikGone ? 'Кирпич' : 'Николаич' },
       start: (s) => {
+        s.fighters[1].out = true;
         s.knockDown(s.fighters[1], 'нокаут', 'back', 'l');
         s.startAction(s.fighters[0], 'victory', { dur: 1e9 });
       },
@@ -1726,6 +1796,7 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
         { who: 1, text: a.flags.titanDoubt ? 'Спасибо. Тридцать один раз меня обманывали. Сегодня — нет.' : a.flags.titanWord ? 'Ты слово сдержал. Не упал.' : 'Наконец-то. Настоящий.', shot: 'low' },
         { who: 2, text: a.flags.bookScar && !a.flags.scarLearns ? 'Повесь его рядом с поясом Михалыча. Там как раз есть гвоздь. Я сам забивал, в восемьдесят шестом.' : 'Михалыч бы гордился. Я — горжусь.', shot: 'wide' },
         ...(a.flags.kidGone ? [] : a.flags.cutman ? [{ who: 2 as const, name: 'Тимоха', text: 'Я же говорил — за нас двоих! Кто-нибудь, подержите костыль!', shot: 'orbit0' as const }] : kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Мама в зале! Она всё знает! Она сказала — хорошие шахматы!', shot: 'orbit0' as const }] : []),
+        ...ownLast(c, true),
         ...(a.flags.crossed ? [{ who: null as null, text: 'Лис в первом ряду рвёт билеты. Его десять тысяч у тебя в кармане', shot: 'low' as const }] : []),
         ...(a.flags.bookScar || a.flags.bookNika ? [{ who: null as null, text: 'Бархата уводят из зала двое в форме', shot: 'low' as const }] : []),
         { who: null, text: a.flags.bookScar || a.flags.bookNika ? 'Телеграмма: «Чемпионат страны. Ждём». Внизу приписка от руки: «Бархат — это ещё не самое страшное»' : 'Телеграмма: «Чемпионат страны. Ждём». И где-то в столице звонит телефон Бархата', shot: 'wide' },
@@ -1741,6 +1812,7 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
         { who: 1, text: 'Я проиграл. Все видели. Я — видел.', shot: 'over1' },
         { who: 2, text: 'Титан, рот закрой. Улыбайся.', shot: 'group' },
         { who: null, text: 'Титан снимает пояс и кладёт его на канвас между вами', shot: 'low' },
+        ...ownLast(c, false),
         ...(oldMan ? [oldMan] : []),
       ],
     };
@@ -1758,14 +1830,18 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
       };
     return {
       map: MAP_BY_ID.ring, a: P(f, 0), b: P(by ?? t, 1), dist: 1.6,
-      start: (s) => s.knockDown(s.fighters[0], 'нокаут', 'back', 'l'),
+      start: (s) => {
+        s.fighters[0].out = true;
+        s.knockDown(s.fighters[0], 'нокаут', 'back', 'l');
+      },
       lines: [
         a.flags.lostTitan
           ? { who: 1, text: 'Ты первый, с кем мне было страшно.', shot: 'low' }
           : { who: 1, text: 'Дальше пойду я. Без обид, подвальный.', shot: 'low' },
         ...(a.flags.lostTitan ? [{ who: null, text: 'Титан подаёт руку. Зал встаёт', shot: 'low' as const }] : [{ who: null, text: 'Лампы под потолком. Счёт где-то далеко', shot: 'top' as const }]),
         ...(oldMan ? [oldMan] : []),
-        ...(kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Я полотенце не кинул. Ты бы мне не простил.', shot: 'top' as const }] : []),
+        ...(kidHere(c, a) && kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Я полотенце не кинул. Ты бы мне не простил.', shot: 'top' as const }] : []),
+        ...((a.flags.lostRound ?? 1) === 3 ? ownLast(c, false) : []),
       ],
     };
   }
@@ -2051,6 +2127,7 @@ export function act3Card(c: Career): Act1Card | null {
       text: e === 'city' ? 'Пояс города твой.' : e === 'final' ? 'Чемпионат города проигран. Будет следующий.' : 'Деньги на столе. Подвал пустой.',
       film: true, watched: a.seen.includes('end'), forced: true,
       opts: [{ id: 'close', label: 'Акт 3 пройден', no: null }],
+      sum: decisions(c, 3),
     };
   }
   const card = BY[a.pending];
@@ -2100,6 +2177,8 @@ export function act3Choose(c: Career, opt: string): { lines: string[]; fight?: A
   a.flags.sideOpen = 0;
   // Баян and his yard come back as often as there is a stake or a debt.
   if (!r.fight && !a.done.includes(id) && !AGAIN.includes(id) && !r.stay) a.done.push(id);
+  const mem = r.lines.length ? kidRemember(c, 3, id, opt) : null;
+  if (mem) r.lines.push(mem);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   if (!a.pending && !r.fight) act3Check(c);
@@ -2182,6 +2261,7 @@ export function act3Act(c: Career, id: string): { lines: string[]; fight?: A1Fig
     a.flags.visits = (a.flags.visits ?? 0) + 1;
     f.parts = (f.parts ?? 0) + 1;
     addMood(timokha(c), 8);
+    if (a.flags.visits <= 3) kidWrite(c, 1, ['Приходил в больницу. С апельсинами.', 'Опять приходил. Апельсины закончились, принёс мандарины.', 'Приходил. Говорили про маму.'][a.flags.visits - 1]);
     save(c);
     const n = a.flags.visits;
     return { lines: [n >= 2 ? 'Тимоха впервые улыбнулся: «Опять ты. Принёс апельсины?»' : 'Посидел с Тимохой. Он молчит, но не отворачивается'] };

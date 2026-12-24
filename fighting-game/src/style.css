@@ -2678,3 +2678,5 @@ body.cutting #btnRec {
 #career .cuslot { font-size: 9px; padding: 8px 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #career .cuslot.on { outline: 3px solid #ffd23f; }
 #career .cuslot:disabled { opacity: 0.55; }
+
+#career .sumbox { margin: 10px 0; padding: 10px; border: 3px solid #3a3444; background: #14101c; display: grid; gap: 6px; }

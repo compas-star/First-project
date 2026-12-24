@@ -16,6 +16,8 @@ import { cityNight, needsK, fightToll } from './city';
 import { act1Day, type Act1 } from './act1';
 import { act2Day, type Act2 } from './act2';
 import { act3Day, type Act3 } from './act3';
+import type { KidNote } from './memory';
+import type { Own } from './own';
 import { cupDay, ladderLock, known, type Ladder } from './clubs';
 
 export type StatKey = 'bodySpeed' | 'strength' | 'mindSpeed' | 'skill' | 'evasion' | 'cardio';
@@ -188,6 +190,10 @@ export interface Career {
   pantry?: Partial<Record<'cheap' | 'cafe' | 'sport', number>>;
   /** What happened in the story, newest first (the TV's «Что было»). */
   storyLog?: string[];
+  /** What Тимоха remembers (memory.ts), newest first. */
+  kidLog?: KidNote[];
+  /** Why ours fights and who waits for him (own.ts). */
+  own?: Own;
 }
 
 export type EvKind = 'night' | 'tour' | 'title';

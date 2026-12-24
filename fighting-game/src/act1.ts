@@ -3,6 +3,8 @@
 // in 30 days (card ids still say d20 from when it was 20). Scenes open by the act's day; each is a card on the career home, most with a
 // scene played on the engine first (storyCut), then the manager's choice. Three endings:
 // the basement is ours, lost, or sold to Шрам.
+import { kidRemember, decisions } from './memory';
+import { OWN_CARDS, ownDue } from './own';
 import {
   makeFighter, short, save, toParams, classOf, MAX_ROSTER, dayName,
   type Career, type CareerFighter, type FightResult, type Tier,
@@ -716,6 +718,7 @@ const CARDS: Card[] = [
       { id: 'later', label: 'Отложить, не до того', run: () => ({ lines: ['Кассета лежит дома, у телевизора. Можно посмотреть потом'] }) },
     ],
   },
+  { ...OWN_CARDS.o1, when: (c, a) => did(a, 's3') && ownDue(c, 1) },
   {
     id: 's4', title: 'Подворотня', who: 'Кирпич',
     when: (c, a) => c.day >= a.kirpichDay,
@@ -1382,6 +1385,8 @@ export interface Act1Card {
   /** Cannot be put off: the screen is blocked until it is dealt with. */
   forced?: boolean;
   opts: { id: string; label: string; no: string | null }[];
+  /** The act's choices and what came of them (an act's last card). */
+  sum?: string[];
 }
 
 /** A story card left on the TV for three days opens by itself: the story is not to be skipped. */
@@ -1399,6 +1404,7 @@ export function act1Card(c: Career): Act1Card | null {
       text: e === 'ours' ? 'Подвал выстоял. На последней кассете Михалыч говорит с тобой.' : e === 'lost' ? 'Замок на двери подвала поменяли. Шрам доволен.' : 'Шрам забирает пояс Михалыча.',
       film: true, watched: a.seen.includes('end'), forced: true,
       opts: [{ id: 'close', label: e === 'ours' ? 'Акт 1 пройден' : 'Жить дальше', no: null }],
+      sum: decisions(c, 1),
     };
   }
   const card = BY[a.pending];
@@ -1447,6 +1453,8 @@ export function act1Choose(c: Career, opt: string): { lines: string[]; fight?: A
   // A fight keeps the card's scene open until the fight is over (its result sets what's next).
   // The roof fight comes back every few nights: never marked done.
   if (!r.fight && !a.done.includes(id) && id !== 's7' && id !== 's7pay') a.done.push(id);
+  const mem = r.lines.length ? kidRemember(c, 1, id, opt) : null;
+  if (mem) r.lines.push(mem);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   // A fight: the next card waits for its result (act1FightDone).

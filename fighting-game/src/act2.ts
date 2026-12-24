@@ -2,6 +2,8 @@
 // days after act 1: win the district tournament, whose final is Сталь, Шрам's son. Lose it
 // and Шрам has you thrown out of the district: you live in the sewer (user's call). Starts
 // for any career whose act 1 is over (old saves too), on the next check.
+import { kidRemember, decisions } from './memory';
+import { OWN_CARDS, ownDue } from './own';
 import {
   makeFighter, short, save, classOf, addRel, rating, MAX_ROSTER,
   type Career, type CareerFighter, type FightResult, type Tier,
@@ -754,6 +756,9 @@ const CARDS: Card[] = [
       return { lines: ['Сёма сильнее. «Химики» остаются — и перед турниром придут снова. Энергия −40'] };
     } } }) }],
   },
+  // --- Our own fighter's story (own.ts) ---
+  { ...OWN_CARDS.o1, when: (c, a) => day2(c, a) >= 2 && ownDue(c, 1) },
+  { ...OWN_CARDS.o2, when: (c, a) => day2(c, a) >= 19 && ownDue(c, 2, 9) },
   // --- The boy at the window, if act 1 ended before he came ---
   {
     id: 'kd', title: 'Пацан у окна', who: 'Тимоха',
@@ -1054,6 +1059,7 @@ export function act2Card(c: Career) {
       text: e === 'champ' ? 'Пояс района твой. Шрам смотрит на сына, лежащего на ринге.' : 'Уговор был честный: проиграл — уходишь из района. Дом теперь — канализация.',
       film: true, watched: a.seen.includes('end'), forced: true,
       opts: [{ id: 'close', label: e === 'champ' ? 'Акт 2 пройден' : 'Жить дальше', no: null }],
+      sum: decisions(c, 2),
     };
   }
   const card = BY[a.pending];
@@ -1102,6 +1108,8 @@ export function act2Choose(c: Career, opt: string): { lines: string[]; fight?: A
   a.flags.lastCard = c.day;
   if (!r.fight && !a.done.includes(id) && !(id === 't1' && opt === 'fee')) a.done.push(id);
   if (id === 't1' && opt === 'fee') a.pending = 't1';
+  const mem = r.lines.length ? kidRemember(c, 2, id, opt) : null;
+  if (mem) r.lines.push(mem);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   // A fight: the next card waits for its result (act2FightDone).

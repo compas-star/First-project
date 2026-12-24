@@ -5,11 +5,14 @@ import { act1Card, act1Film, act1Seen, act1Choose, act1FightDone, act1Goal, act1
 import { act2Active, act2Card, act2Film, act2Seen, act2Choose, act2FightDone, act2Goal, act2Check } from './act2';
 import { act3Active, act3Card, act3Film, act3Seen, act3Choose, act3FightDone, act3Goal, act3Check, act3Buttons } from './act3';
 import { ambushFight, cup, cupNight, nightDay } from './clubs';
+import { kidNotes } from './memory';
 import type { SceneSpec } from './cutscenes';
 
 /** Opens what is due in the running act (and starts act 2 once act 1 is closed). */
 export function actCheck(c: Career): string[] {
   ensureAct1(c);
+  // Old saves: what Тимоха can remember is read from the flags once, before new choices add to it.
+  kidNotes(c);
   const out = act1Check(c);
   out.push(...act2Check(c));
   out.push(...act3Check(c));
@@ -21,6 +24,7 @@ export const actFilm = (c: Career): SceneSpec | null => (act3Active(c) ? act3Fil
 export const actSeen = (c: Career): void => (act3Active(c) ? act3Seen(c) : act2Active(c) ? act2Seen(c) : act1Seen(c));
 
 export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1Fight; scene?: SceneSpec } {
+  kidNotes(c);
   if (act3Active(c)) return act3Choose(c, opt);
   if (act2Active(c)) {
     const r = act2Choose(c, opt);

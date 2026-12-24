@@ -1,4 +1,5 @@
 import { heeding, hearChance, shout, SHOUT_PAUSE, SHOUTS, shoutsOf, timely, type ShoutId } from './corner';
+import { firstOpponent, firstSetup, firstTick, lesson, lessonText } from './first';
 import './style.css';
 import { startTranslation, setLang, lang } from './i18n';
 import { PRESETS, applyPreset, defaultFighter, type FighterParams } from './config';
@@ -450,7 +451,7 @@ function buildCorner(): void {
 }
 
 function updateCorner(now: number): void {
-  const on = inCorner && !!careerFight && !cutState && !sim.winner && !sim.draw;
+  const on = inCorner && (!!careerFight || first === 'fight') && !cutState && !sim.winner && !sim.draw;
   $('corner').hidden = !on;
   if (!on) return;
   if (cornerFor !== sim) buildCorner();
@@ -459,14 +460,16 @@ function updateCorner(now: number): void {
   const told = heeding(f, sim.t);
   for (const b of $('shouts').querySelectorAll<HTMLButtonElement>('button')) {
     const id = b.dataset.shout as ShoutId;
-    b.disabled = wait > 0 || paused || sim.betweenRounds;
+    b.disabled = wait > 0 || paused || sim.betweenRounds || (first === 'fight' && (firstHold ? id !== firstHold : !firstSeen.has('push')));
+    b.classList.toggle('teach', !!firstHold && id === firstHold);
     b.classList.toggle('on', told === id);
-    b.classList.toggle('hot', !wait && ((id === 'finish' && timely(f, id)) || (id === 'back' && timely(f, id))));
+    b.classList.toggle('hot', !wait && (id === firstHold || (id === 'finish' && timely(f, id)) || (id === 'back' && timely(f, id))));
     // Tenths, so the number does not flicker.
     b.querySelector('small')!.textContent = `слышит ${Math.round(hearChance(f, id) * 10) * 10}%`;
     b.querySelector('i')!.style.width = `${(wait / SHOUT_PAUSE) * 100}%`;
   }
-  $('cornerSay').textContent = now < cornerSaidUntil ? cornerSaid : '';
+  $('cornerSay').classList.toggle('big', !!firstHold);
+  $('cornerSay').textContent = firstHold ? lessonText(firstHold) : now < cornerSaidUntil ? cornerSaid : '';
 }
 
 $('shouts').addEventListener('pointerdown', (ev) => {
@@ -474,8 +477,9 @@ $('shouts').addEventListener('pointerdown', (ev) => {
   if (!b || b.disabled || paused) return;
   const f = sim.fighters[0];
   const id = b.dataset.shout as ShoutId;
-  const r = shout(sim, f, id);
+  const r = shout(sim, f, id, id === firstHold);
   if (!r) return;
+  firstHold = null;
   sound.mumble(SHOUTS[id].label, 134, false, 0.8);
   cornerSaid = `${f.p.name}: ${r.why}`;
   cornerSaidUntil = performance.now() + 3000;
@@ -488,6 +492,106 @@ $('shouts').addEventListener('pointerdown', (ev) => {
       /* storage unavailable */
     }
   }
+});
+
+// ---------- The newcomer's first minute (first.ts) ----------
+
+/** 'start' = the title card, 'fight' = the lesson in the alley, 'end' = what next. */
+let first: 'start' | 'fight' | 'end' | null = null;
+/** The fight stands still until this shout is given. */
+let firstHold: ShoutId | null = null;
+let firstSeen = new Set<ShoutId>();
+const FIRST_KEY = 'arena-first-v1';
+
+/** Is it somebody's first visit. ('new' = came, but has not got through the first fight yet;
+ *  the career saves itself on every visit, so it alone says nothing.) */
+function isNewcomer(): boolean {
+  try {
+    const flag = localStorage.getItem(FIRST_KEY);
+    if (flag) return flag === 'new';
+    if (['arena-career-v1', STORE_KEY, 'arena-fighters-v1', MEM_KEY].some((k) => localStorage.getItem(k))) return false;
+    localStorage.setItem(FIRST_KEY, 'new');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const firstMan = () => career.c.roster.find((f) => f.id === career.c.pick) ?? career.c.roster[0];
+const hasStory = () => (career.c.day ?? 1) > 1;
+
+function showFirst(step: 'start' | 'end', won = true): void {
+  const me = firstMan();
+  if (!me) return leaveFirst(false);
+  first = step;
+  firstHold = null;
+  document.body.classList.toggle('first', true);
+  // As the fight's own captions call him.
+  const name = toParams(me, 0).name;
+  const box = $('first');
+  box.className = step;
+  box.innerHTML = step === 'start'
+    ? `<div class="ko-card">
+        <div class="ko-title">Арена скорости</div>
+        <div class="ko-stats"><div><b>${name}</b> дерётся сам. Ты стоишь в углу и кричишь, что делать.</div><div>Крикнешь вовремя — выиграет.</div></div>
+        <button type="button" class="primary go" data-first="go">В бой</button>
+        <div class="row"><button type="button" data-first="lang">${lang === 'ru' ? '🌐 English' : '🌐 Русский'}</button><button type="button" data-first="skip">Пропустить</button></div>
+      </div>`
+    : `<div class="ko-card">
+        <div class="ko-title">${won ? 'Победа!' : 'Не вышло'}</div>
+        <div class="ko-stats"><div>${won ? 'Соперник готов. Бойцу нужен твой голос.' : 'Бывает. Кричи, когда кнопка горит жёлтым.'}</div><div>${hasStory() ? '' : `Дальше — история: подвал, чужой долг и ${name}, из которого надо сделать чемпиона.`}</div></div>
+        <button type="button" class="primary go" data-first="story">${hasStory() ? 'К карьере' : 'Начать историю'}</button>
+        <div class="row"><button type="button" data-first="go">Ещё раз</button><button type="button" data-first="skip">Просто драки</button></div>
+      </div>`;
+  box.hidden = false;
+}
+
+function firstFight(): void {
+  const me = firstMan();
+  first = 'fight';
+  firstHold = null;
+  firstSeen = new Set();
+  inCorner = true;
+  $('first').hidden = true;
+  setCareerDock(true);
+  runFight(toParams(me, 0), toParams(firstOpponent(me), 1), MAP_BY_ID.alley, QUICK);
+  firstSetup(sim);
+}
+
+/** Before every step of the lesson: does it have to wait for a shout. */
+function stepFirst(): void {
+  if (first !== 'fight' || firstHold || paused) return;
+  firstTick(sim);
+  const id = lesson(sim, sim.fighters[0], firstSeen);
+  if (!id) return;
+  firstSeen.add(id);
+  firstHold = id;
+}
+
+function leaveFirst(story: boolean): void {
+  first = null;
+  firstHold = null;
+  inCorner = false;
+  $('first').hidden = true;
+  document.body.classList.remove('first');
+  setCareerDock(false);
+  try {
+    localStorage.setItem(FIRST_KEY, '1');
+  } catch {
+    /* storage unavailable */
+  }
+  startFight();
+  if (story) {
+    paused = true;
+    career.show();
+  }
+}
+
+$('first').addEventListener('click', (ev) => {
+  const act = (ev.target as HTMLElement).closest<HTMLElement>('[data-first]')?.dataset.first;
+  if (act === 'go') firstFight();
+  else if (act === 'lang') setLang(lang === 'ru' ? 'en' : 'ru');
+  else if (act === 'story' || act === 'skip') leaveFirst(act === 'story');
 });
 
 function startFight(): void {
@@ -596,6 +700,7 @@ function injuries(f: Sim['fighters'][number]): string {
 }
 
 function showKo(): void {
+  if (first === 'fight') return showFirst('end', sim.winner === sim.fighters[0]);
   remember();
   $('koAgain').textContent = careerFight ? 'Дальше' : 'Ещё раз';
   $('koSetup').hidden = !!careerFight;
@@ -688,7 +793,8 @@ function frame(now: number): void {
   const careerUp = !$('career').hidden && !cutState;
   // Act 3: Титан spars with a copy of ours behind the career screen (tapes.ts).
   if (careerUp && career.open) tapesStep(career.c, 7);
-  if (!paused && !training && !frozen && !careerUp) {
+  stepFirst();
+  if (!paused && !training && !frozen && !careerUp && !firstHold) {
     // On a slow phone the physics may not keep up; then time simply runs slower.
     worldDt = sim.advance(realDt * viewScale * (sim.winner ? 1 : speed) * (lab.active ? lab.slow : 1));
   }
@@ -696,7 +802,9 @@ function frame(now: number): void {
   // The setup sheet (or the career) is open over the fight: the cards wait until it is closed,
   // or they would cover it and take its taps (it looked frozen).
   if (cutState) stepCut();
-  const covered = !$('sheet').hidden || !$('career').hidden || !!cutState;
+  const covered = !$('sheet').hidden || !$('career').hidden || !!cutState || !$('first').hidden;
+  // Behind the title card the men just go on fighting.
+  if (first === 'start' && (sim.winner || sim.draw)) startFight();
   // Between rounds: the card, then the next round (by tap or after a few seconds).
   if (sim.betweenRounds && !covered) {
     if (roundShownAt < 0) {
@@ -1073,6 +1181,7 @@ try {
 } catch {
   /* storage unavailable */
 }
+const newcomer = isNewcomer();
 saveHook.after = cloudDirty;
 
 const TVSPOT = { pos: TV_POS, facing: TV_FACING };
@@ -1118,6 +1227,11 @@ const hooks: CareerHooks = {
     paused = false;
     $('btnPause').textContent = 'Пауза';
     if (careerFight) startFight();
+  },
+  first() {
+    paused = false;
+    startFight();
+    showFirst('start');
   },
 };
 const career = new CareerUi(hooks);
@@ -1227,6 +1341,8 @@ $('btnLab').addEventListener('click', () => {
 // The cloud copy: kept up to date, and brought back into a browser that lost the game.
 void cloudStart(hadLocal, () => {
   career.c = loadCareer() ?? career.c;
+  // Not a newcomer after all: his game came back from the cloud.
+  if (first && first !== 'fight') leaveFirst(true);
   loadEdits();
   if (career.open) career.render();
 });
@@ -1245,6 +1361,7 @@ renderPresets();
 loadEdits();
 RAPIER.init().then(() => {
   startFight();
+  if (newcomer) showFirst('start');
   resize();
   last = performance.now();
   requestAnimationFrame(frame);

@@ -82,6 +82,16 @@ export const EN: Record<string, string> = {
   'Не получилось — выдели код и скопируй': 'Did not work: select the code and copy it', 'Чемпион турнира': 'Tournament champion', 'Да': 'Yes', 'Нет': 'No',
   // --- the page ---
   'Арена скорости': 'Speed Arena', 'Скопируй и пришли в чат, напиши, что не так.': 'Copy it and send it in the chat with what is wrong.', 'язык / language': 'language / язык', 'Красный': 'Red', 'Синий': 'Blue', 'ясно': 'clear', 'реальное время': 'real time', 'Реальное время': 'Real time',
+  // the first fight (first.ts)
+  'дерётся сам. Ты стоишь в углу и кричишь, что делать.': 'fights on his own. You stand in his corner and shout what to do.',
+  'Крикнешь вовремя — выиграет.': 'Shout at the right moment and he wins.', 'Пропустить': 'Skip', '🌐 Русский': '🌐 Русский',
+  'Не вышло': 'Not this time', 'Соперник готов. Бойцу нужен твой голос.': 'The other man is done. Your fighter needs your voice.',
+  'Бывает. Кричи, когда кнопка горит жёлтым.': 'It happens. Shout when a button lights up yellow.',
+  'К карьере': 'To the career', 'Начать историю': 'Start the story', 'Просто драки': 'Just fights', '🥊 Учебный бой': '🥊 Training fight',
+  'Вася Кабан': 'Vasya the Hog',
+  'Соперник запыхался, а твой свежий. Жми «Дави!»': 'The other man is out of breath, yours is fresh. Hit “Press!”',
+  'Соперник поплыл! Жми «Добивай!»': 'He is rocked! Hit “Finish!”',
+  'Твоему тяжело. Жми «Назад!», пусть отдышится': 'Yours is struggling. Hit “Back off!” and let him breathe',
   'Пауза': 'Pause', 'Дальше': 'Next', 'Глаза: быстрейший': 'Eyes: fastest', 'Глаза: Красный': 'Eyes: Red', 'Глаза: Синий': 'Eyes: Blue',
   '▦ пиксели': '▦ pixels', '▦ гладко': '▦ smooth', '👤 комикс': '👤 comic', '👤 маски': '👤 masks', '👤 тени': '👤 shadows',
   'Заново': 'Restart', 'Бойцы': 'Fighters', 'Карьера': 'Career', 'Записать последние секунды': 'Record the last seconds', 'Запись боя': 'Fight recording',
@@ -255,6 +265,7 @@ export const EN: Record<string, string> = {
 
 const nameRx = '([^:,]+?)';
 export const EN_RX: [RegExp, string | ((...p: string[]) => string)][] = [
+  [/^Дальше — история: подвал, чужой долг и (.+), из которого надо сделать чемпиона\.$/, 'Next comes the story: a basement, another man\'s debt and $1, who has to become a champion.'],
   // own tournaments
   [/^\((.+)\)$/, '($1)'],
   [/^Собери своего бойца: стиль, тело, внешность и (\d+) очков на навыки\. Один навык до максимума стоит 30 очков — всё сразу не прокачать\.$/, 'Build your fighter: style, body, look and $1 points for skills. One skill to the top costs 30 points: you cannot max everything.'],

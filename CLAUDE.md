@@ -679,6 +679,15 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   and wind lost. 'finish' and 'back' light up yellow at their moment, the others the player must read.
   Tool `shouts [fights] [seed]` (env MODE silent,smart,random); equal men: in time 75% wins, silent 50%, random 31%. In a career fight the graphics and
   language buttons are hidden (the language one reloads the page).
+- **Quick start** (`first.ts`, screens in main.ts; user: a quick start for newcomers): the first visit
+  (`isNewcomer`: no `arena-*` data; `arena-first-v1` = 'new' until the first fight is over or skipped, then '1') shows a title
+  card (`#first`: Fight / language / Skip), then our man of the career against Вася Кабан in the alley. The fight stands
+  still (`firstHold`) at the right moment of «Дави!», «Добивай!», «Назад!» (`lesson`) and waits for that button (heard for
+  certain); `firstTick` weakens Vasya so it ends in a knockout. Then "Начать историю" opens the career (its first
+  film plays) / again / just fights. It does not touch the career's records. `body.first` hides the HUD details.
+  Again: Ещё → «🥊 Учебный бой» (`CareerHooks.first`). A game restored from the cloud closes it. Tool
+  `first [fights] [seed]`: 60/60 won, median 28 s, lessons at 2 / ~15 / ~25 s. Test reloads over http, not file://
+  (headless Chromium loses localStorage on file:// reloads).
 - **Own tournaments** (`custom.ts` + `customUi.ts`, the "Турниры" button by "Карьера"; user: a fighter
   generator and editor, realistic, stats up to the story's maximum, a points budget so not all can be
   maxed, tournaments of them, transfer between devices). `CustomFighter`: name/nick, style, height

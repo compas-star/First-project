@@ -474,6 +474,7 @@ button:active {
 
 /* KO and training */
 #ko,
+#first,
 #round,
 #rec,
 #train {
@@ -2753,4 +2754,42 @@ body.cutting #btnRec {
 #corner .shouts button.hot {
   background: #ffd23f;
   color: #1b1206;
+}
+
+/* The newcomer's first minute: a title card, then only the fight and the shouts. */
+#first.start {
+  background: rgba(5, 7, 11, 0.55);
+}
+#first .go {
+  min-height: 60px;
+  font-size: 14px !important;
+}
+body.first .hud {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+body.first .hud .st,
+body.first #clockBox,
+body.first #btnEyes,
+body.first #btnSpeed,
+body.first #btnRec,
+body.first #labels {
+  display: none !important;
+}
+#cornerSay.big {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border: 3px solid #000;
+  background: #ffd23f;
+  color: #1b1206;
+  font-size: 17px;
+  text-shadow: none;
+}
+#corner .shouts button.teach {
+  animation: teach 0.7s ease-in-out infinite alternate;
+}
+@keyframes teach {
+  to {
+    transform: translateY(-6px);
+    box-shadow: 0 0 0 4px #fff, 0 10px 0 #000;
+  }
 }

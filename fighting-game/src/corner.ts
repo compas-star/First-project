@@ -92,11 +92,11 @@ export function openK(f: Fighter, t: number): number {
   return id === 'finish' ? 1.35 : id === 'back' ? 1 : 1.2;
 }
 
-/** Shouts to the fighter. `why` tells the player what came of it. */
-export function shout(sim: Sim, f: Fighter, id: ShoutId): { ok: boolean; why: string } | null {
+/** Shouts to the fighter. `why` tells the player what came of it. `sure`: he hears for certain (the first lesson). */
+export function shout(sim: Sim, f: Fighter, id: ShoutId, sure = false): { ok: boolean; why: string } | null {
   if (sim.winner || sim.draw || sim.betweenRounds || f.out || sim.t < f.shoutNextW) return null;
   f.shoutNextW = sim.t + SHOUT_PAUSE;
-  if (sim.rng() >= hearChance(f, id)) {
+  if (!sure && sim.rng() >= hearChance(f, id)) {
     const hot = (f.p.obey?.[id] ?? 0) < -0.1;
     const why = f.daze > 0.3 ? 'поплыл, не слышит' : hot ? 'завёлся, не слушает' : f.fatigue > 0.5 && id !== 'back' ? 'нет сил' : 'не расслышал';
     f.say(why);

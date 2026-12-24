@@ -57,6 +57,8 @@ export interface CareerHooks {
   scene(spec: SceneSpec, done: () => void): void;
   /** Back to the sandbox. */
   close(): void;
+  /** The newcomer's first fight again (first.ts). */
+  first(): void;
 }
 
 type Screen = 'prep' | 'cup' | 'a3br' | 'a3sides' | 'clubs' | 'club' | 'map' | 'more' | 'place' | 'save' | 'cal' | 'rank' | 'profile' | 'bracket' | 'home' | 'gym' | 'fights' | 'preview' | 'result' | 'team' | 'market' | 'log';
@@ -527,6 +529,7 @@ export class CareerUi {
       </div>
       <button type="button" data-act="to" data-s="save">💾 Сохранение и перенос</button>
       <button type="button" data-act="helpagain">❓ Как играть</button>
+      <button type="button" data-act="firstagain">🥊 Учебный бой</button>
       <div class="cheats">
         <span>Тест:</span>
         <button type="button" data-act="cheat" data-k="tokens" data-v="100">+100 ◆</button>
@@ -1591,6 +1594,10 @@ export class CareerUi {
         const tip = r.ok && this.sheet ? trainTip(c, this.sheet) : null;
         return say(r.ok ? `${short(me)}: ${r.text}${tip ? ` · ${tip}` : ''}` : r.text);
       }
+      case 'firstagain':
+        $('career').hidden = true;
+        clearInterval(this.timer);
+        return this.hooks.first();
       case 'helpagain':
         c.seenHelp = false;
         return this.go('home');

@@ -98,7 +98,18 @@ export function actFightDone(c: Career, f: CareerFighter, fight: A1Fight, r: Fig
   return act4Active(c) ? act4FightDone(c, f, fight, r) : act3Active(c) ? act3FightDone(c, f, fight, r) : act2Active(c) ? act2FightDone(c, f, fight, r) : act1FightDone(c, f, fight, r);
 }
 
-export function actGoal(c: Career): { text: string; debt: number; left: number; fee?: number; btns?: { id: string; label: string; no: string | null }[] } | null {
+type Goal = { text: string; debt: number; left: number; fee?: number; btns?: { id: string; label: string; no: string | null }[] };
+/** The goal card; from act 2 on it also has the way to the side stories. */
+export function actGoal(c: Career): Goal | null {
+  const g = mainGoal(c);
+  if (!g) return null;
+  const side = sideList(c);
+  const btns = (g.btns ?? []).filter((x) => x.id !== 'sides');
+  if (side.length) btns.push({ id: 'sides', label: `📌 Дела в городе (${side.filter((x) => !x.no).length})`, no: null });
+  return { ...g, btns };
+}
+
+function mainGoal(c: Career): { text: string; debt: number; left: number; fee?: number; btns?: { id: string; label: string; no: string | null }[] } | null {
   if (act4Active(c)) {
     const g = act4Goal(c);
     return g && { ...g, btns: act4Buttons(c) };
@@ -108,6 +119,7 @@ export function actGoal(c: Career): { text: string; debt: number; left: number; 
     return g && { ...g, btns: act3Buttons(c) };
   }
   if (act2Active(c)) return act2Goal(c);
+  if (c.act4?.ending) return { text: 'Дальше — мировой титул. Сюжет ещё продолжится', debt: 0, left: -1 };
   const g = act1Goal(c);
   if (g || c.act2 || !c.act1?.ending) return g;
   // Between the acts: the cup is the way on.

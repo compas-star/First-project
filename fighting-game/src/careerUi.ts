@@ -449,6 +449,7 @@ export class CareerUi {
     const look = HOME_LOOK[f.discipline] ?? HOME_LOOK.mma;
     const art = homeSvg({
       badges: { tv: card ? '!' : '', phone: calls + notes.length ? String(calls + notes.length) : '', calendar: c.events.some((e) => e.f && !e.done && e.day === c.day) ? '!' : '' },
+      cat: !!c.memes?.flags.cat, goose: !!c.memes?.flags.goose,
       tvOn: !!card, lost: !!a?.flags.lost, sewer: inSewer(c), skin: SKIN_TONES[f.name.length % SKIN_TONES.length], shorts: look[0], hair: look[1],
       part: partOf(f), sleepy: partsLeft(c, f) === 0 && !bookedOn(c, f, c.day),
     });
@@ -1754,6 +1755,7 @@ export class CareerUi {
         return say(act2Fee(c));
       case 'a3': {
         const o = b.dataset.o!;
+        if (o === 'sides') return this.go('a3sides');
         if (o.startsWith('m_')) {
           const no = memeOpen(c, o);
           if (no) return say(no);

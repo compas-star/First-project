@@ -891,6 +891,8 @@ button:active {
   text-align: center;
   line-height: 1.2;
   white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ibtn .gain {
   font: 700 17px/1 var(--mono);

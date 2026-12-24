@@ -19,6 +19,9 @@ export interface HomeState {
   tvOn: boolean;
   /** The basement is lost: a padlock on its door, training in the yard. */
   lost: boolean;
+  /** Who moved in after the silly quests (memes.ts). */
+  cat?: boolean;
+  goose?: boolean;
   /** Fighter's colours. */
   skin: string;
   shorts: string;
@@ -146,6 +149,9 @@ function basement(s: HomeState): string {
   o += obj('belt', R(54, y0 + 38, 30, 5, '#2a1a10') + R(64, y0 + 36, 10, 9, '#c9a640') + R(66, y0 + 38, 6, 5, '#e8c860') + label(69, y0 + 52, 'пояс'), [52, y0 + 34, 34, 20]);
   // The bag on its chain.
   o += obj('bag', R(30, y0 + 9, 1, 18, '#999') + R(25, y0 + 27, 12, 34, '#6a2a1a') + R(25, y0 + 31, 12, 3, '#9a9a8a') + R(25, y0 + 55, 12, 3, '#4a1a10') + label(31, y0 + 70, 'мешок'), [20, y0 + 8, 22, 66]);
+  // The cat sleeps on top of the bag; the goose checks papers at the stairs.
+  if (s.cat) o += R(27, y0 + 22, 9, 5, '#d08a3a') + R(34, y0 + 18, 5, 5, '#d08a3a') + R(34, y0 + 16, 1, 2, '#d08a3a') + R(38, y0 + 16, 1, 2, '#d08a3a') + R(35, y0 + 20, 1, 1, '#1b1622') + R(37, y0 + 20, 1, 1, '#1b1622') + R(24, y0 + 25, 3, 7, '#b06a2a') + R(29, y0 + 22, 1, 4, '#b06a2a') + R(32, y0 + 22, 1, 4, '#b06a2a');
+  if (s.goose) o += R(6, y0 + 86, 11, 6, '#f4f4ee') + R(5, y0 + 87, 2, 2, '#f4f4ee') + R(15, y0 + 77, 3, 10, '#f4f4ee') + R(15, y0 + 75, 5, 4, '#f4f4ee') + R(20, y0 + 77, 3, 2, '#e8842a') + R(18, y0 + 76, 1, 1, '#1b1622') + R(9, y0 + 92, 1, 3, '#e8842a') + R(13, y0 + 92, 1, 3, '#e8842a') + R(8, y0 + 88, 6, 2, '#d8d8d0');
   // The skipping rope on a hook.
   o += obj('rope', R(46, y0 + 40, 2, 3, '#888') + `<path d="M47 ${y0 + 43}q-6 14 0 22q6 -8 0 -22" stroke="#4fe3ff" stroke-width="2" fill="none"/>` + R(44, y0 + 63, 3, 5, '#c43a3a') + R(48, y0 + 63, 3, 5, '#c43a3a') + label(48, y0 + 76, 'скакалка'), [40, y0 + 38, 16, 42]);
   // Dumbbells on the floor.

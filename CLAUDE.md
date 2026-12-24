@@ -506,6 +506,18 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   `portFriend` (an ally), Ника's interviews (fame, sponsor +$100 on Mondays; telling about Бархат =
   `hunted`), Кирпич's first honest fight (win = strength x1.1, `kirpichPads`), Баян's yard (fights
   with a stake $50/200/500, a loss beyond the money = debt; a week later forced 'dyb').
+- **Act 4 «Страна»** (`act4.ts`, user: write it yourself, develop the current plot; ~55 days, a scene every ~5 days):
+  Вольский's TV show «Кулак страны». `Career.act4` starts after act 3's 'end' card in any ending. Role hero / villain / none
+  (purses, tougher men); a tour by train (`TOWNS`, 6 towns, 4 needed, every 3 days, ticket $50; road card with 3 choices = a
+  boost), a double (Геннадий) fights under our name, tape No. 0 with a child's voice, the show's script of our life:
+  someone sold our stories (`leakOf`: kid / gus / nik / lis from the earlier acts' choices), the Mask = Данила,
+  Михалыч's son (card `keys`). Championship of 8 (`act4BrFight`, `brWhich` 'c4'); a final won on points is replayed by one more round
+  (`extra`) unless `flags.air`. Endings country (+$20000) / final / script (lay down, $25000). Films: `TV.empty` = the empty
+  gym on the tape. Tools: `scenecheck` covers it, `act4lv` = opponents' ratings vs ours.
+- **Silly side quests** (`memes.ts`, user asked for meme ones): cat, shawarma, pigeon, guru, grandmothers, goose «Проценты», rap,
+  bucket video. From act 2, only from «📌 Дела в городе» (on the goal card and in «Куда»), one step a day; Monday
+  rewards `memeDay`; the cat and the goose then live in the basement picture (`homeArt.ts`). Plays in `play.ts`.
+  Browser tests must enter the career by `#btnCareer`, not by hiding `#menu` (the game stays in menu mode, fights never end).
 - **Polishing pass** (user: comb the game, find and fix bugs yourself, more lines, fix the story's holes;
   source before it = commit e89ef99, playable copy «Арена скорости — бекап 24.12»). Facts to keep:
   1989: Старый Лис (father of Лис in glasses) offered Михалыч $5000 to lie down, he refused and warned

@@ -794,7 +794,7 @@ export const DICT: Record<string, string> = {
  "⏩ Досчитать остальные бои вечера ({1})": "⏩ Count the rest of the night ({1})",
  "Ставки за Кубок: поставлено ${1}, выиграно ${2}": "Bets this cup: staked ${1}, won ${2}",
  "Прошлые Кубки": "Past cups",
- "📌 Дела в городе": "📌 Business in the city",
+ "📌 Дела в городе": "📌 Things to do in the city",
  "Побочные истории. Сами не приходят — только если пойдёшь.": "Side stories. They do not come by themselves, only if you go.",
  "Пока делать нечего": "Nothing to do for now",
  "8 бойцов города. Первая суббота — четвертьфиналы, вторая — полуфиналы и финал. Призы ${1}. Победитель получает в чемпионате слабого соперника.": "8 fighters of the city. First Saturday: quarter-finals; second: semi-finals and the final. Prizes ${1}. The winner gets a weak opponent in the championship.",
@@ -3439,7 +3439,7 @@ export const DICT: Record<string, string> = {
  "· твой бой сегодня!": "· your fight is today!",
  "· вечер боёв": "· fight night",
  "🏆 Чемпионат города{1}": "🏆 City Championship{1}",
- "📌 Дела в городе ({1})": "📌 Business in the city ({1})",
+ "📌 Дела в городе ({1})": "📌 Things to do in the city ({1})",
  "🏥 Навестить Тимоху": "🏥 Visit Timokha",
  "сегодня уже был": "already visited today",
  "Сейчас нельзя": "Not now",
@@ -4251,5 +4251,6 @@ export const DICT: Record<string, string> = {
  "Дал обет молчания двенадцать лет назад. Никто не помнит, почему. Он не говорит.": "He took a vow of silence twelve years ago. Nobody remembers why. He won't say.",
  "В подвал спускаются люди с проводами. Последний, в тёмных очках, смотрит на тебя сквозь пальцы, сложенные рамкой": "People with cables come down into the basement. The last one, in dark glasses, looks at you through a frame made of his fingers",
  "Маска лежит на канвасе. Сорок миллионов видят лицо": "The mask lies on the canvas. Forty million see the face",
- "Реклама! Дайте рекламу! Почему никто не даёт рекламу?!": "Ads! Give me ads! Why is nobody giving me ads?!"
+ "Реклама! Дайте рекламу! Почему никто не даёт рекламу?!": "Ads! Give me ads! Why is nobody giving me ads?!",
+ "Дальше — мировой титул. Сюжет ещё продолжится": "Next comes the world title. The story will go on"
 };

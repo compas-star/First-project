@@ -308,6 +308,7 @@ export const EN: Record<string, string> = {
 
 const nameRx = '([^:,]+?)';
 export const EN_RX: [RegExp, string | ((...p: string[]) => string)][] = [
+  [/^Турнир на (\d+)$/, 'Tournament for $1'],
   [/^v([\d.]+) · тест$/, 'v$1 · test'], [/^день (\d+), (.+)$/, 'day $1, $2'],
   [/^Дальше — история: подвал, чужой долг и (.+), из которого надо сделать чемпиона\.$/, 'Next comes the story: a basement, another man\'s debt and $1, who has to become a champion.'],
   // own tournaments

@@ -2687,3 +2687,5 @@ body.cutting #btnRec {
 #career .playclock { height: 12px; background: #3a3444; margin: 8px 0; overflow: hidden; }
 #career .playclock b { display: block; height: 100%; background: #ff5a6e; transform-origin: left; animation: playclock linear forwards; }
 @keyframes playclock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+#career button[data-act="rankcls"] { font-size: 9px; padding-left: 4px; padding-right: 4px; }

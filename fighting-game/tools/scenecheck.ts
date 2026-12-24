@@ -2,6 +2,9 @@
 // options, films, scenes before and after fights. Reports broken text (undefined, NaN, double
 // spaces), cards never reached, scenes shown twice, forced cards with no way out.
 // run.sh scenecheck [runs] [dump] (dump = print every distinct text, by card)
+// EN=1: every text also goes through the translator; prints what has no English (EN=dump: all pairs)
+import './english';
+import { tr } from '../src/i18n';
 import { newCareer, nextDay, rating, type Career } from '../src/career';
 import { actCard, actChoose, actFightDone, actSeen, actFilm, actCheck } from '../src/acts';
 import { act1Notes, openNote, act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
@@ -30,7 +33,15 @@ const sums: [number, number][] = [];
 const bonds: number[] = [];
 const own: Record<string, number> = {};
 
+const pairs = new Map<string, string>();
+const en = (t: string) => {
+  for (const x of t.split(/<[^>]*>/)) if (/[а-яё]/i.test(x) && !pairs.has(x)) pairs.set(x, tr(x));
+};
 function text(at: string, t: string, quiet = false): void {
+  if (process.env.EN) {
+    const m = /^\[([^\]]+)\] ([\s\S]*)$/.exec(t) ?? /^> ([\s\S]*?)(?: \| ([\s\S]*))?$/.exec(t) ?? /^(.+) \|\| (.+)$/.exec(t);
+    for (const x of m ? m.slice(1) : [t]) if (x) en(x);
+  }
   if (/undefined|NaN|null|\[object|\$\{|\.\.(?!\.)|  | \.|«»|\$-/.test(t) || (!t && !quiet)) bad.add(`${at}: ${t || '(пусто)'}`);
   if (!texts.has(at)) texts.set(at, new Set());
   texts.get(at)!.add(t);
@@ -79,7 +90,7 @@ function cards(c: Career): void {
       if (last && last.run === RUN && last.day === c.day && last.act === act) last.ids.push(card.id);
       else pace.push({ run: RUN, day: c.day, act, ids: [card.id] });
     }
-    text(at, `${card.title} / ${card.who}`);
+    text(at, `${card.title} || ${card.who}`);
     text(at, card.text);
     for (const x of card.sum ?? []) text(`${at} итоги`, x);
     if (card.sum) sums.push([act, card.sum.length]);
@@ -90,7 +101,7 @@ function cards(c: Career): void {
       actSeen(c);
     }
     const all = actCard(c)!.opts;
-    for (const o of all) text(at, `> ${o.label}${o.no ? ` (${o.no})` : ''}`);
+    for (const o of all) text(at, `> ${o.label}${o.no ? ` | ${o.no}` : ''}`);
     const opts = all.filter((o) => !o.no);
     if (!opts.length) {
       if (card.forced) locks++;
@@ -162,6 +173,10 @@ for (let run = 0; run < RUNS; run++) {
     }
     nextDay(c, true);
   }
+  if (process.env.EN) {
+    for (const x of c.log) en(typeof x === 'string' ? x : (x as { text: string }).text);
+    for (const x of c.world ?? []) (en(x.name), en(x.story));
+  }
   const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}`;
   ends[e] = (ends[e] ?? 0) + 1;
   bonds.push(kidBond(c));
@@ -188,3 +203,10 @@ console.log('summary lines (least per act)', [1, 2, 3].map((n) => Math.min(...su
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);
 if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);
+
+if (process.env.EN) {
+  const miss = [...(globalThis as unknown as { __i18nMissing: Set<string> }).__i18nMissing];
+  console.log(`English: ${pairs.size} texts, ${miss.length} with something untranslated`);
+  for (const m of miss.slice(0, 400)) console.log('  ', m, '\n      =>', tr(m));
+  if (process.env.EN === 'dump') for (const [a, b] of pairs) console.log(`${a}\n   ${b}`);
+}

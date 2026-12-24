@@ -28,6 +28,18 @@ const COMBOS: Record<string, string> = {
 };
 
 export const EN: Record<string, string> = {
+  'Файл {1} скачан': 'File {1} downloaded', 'ещё не в рейтинге, {1}': 'not ranked yet, {1}', 'ещё не в рейтинге': 'not ranked yet', 'глазами: {1}': 'through the eyes of: {1}',
+  // career: labels around a tag, short months, units
+  янв: 'Jan', фев: 'Feb', мар: 'Mar', апр: 'Apr', июн: 'Jun', июл: 'Jul', авг: 'Aug', сен: 'Sep', окт: 'Oct', ноя: 'Nov', дек: 'Dec', май: 'May',
+  'Промахи': 'Slips', 'два — попался': 'two and you are caught', 'Расположение': 'His mood', 'нужно 4': 'you need 4', 'Сила удара {1}': 'Punching power {1}', 'Уклоны {1}': 'Evasion {1}',
+  'Лагерь Сиам': 'Siam camp', 'Центр Олимп': 'Olympus centre', 'Клуб Перчатка': 'The Glove club', 'до {1} кг': 'up to {1} kg', 'от {1} кг': 'from {1} kg', '{1} кг': '{1} kg',
+  // career: months, names in other cases ("против Кирпича"), pieces glued together at run time
+  января: 'January', февраля: 'February', марта: 'March', апреля: 'April', мая: 'May', июня: 'June', июля: 'July', августа: 'August', сентября: 'September', октября: 'October', ноября: 'November', декабря: 'December',
+  Кирпича: 'Brick', Гуся: 'Goose', Глушителя: 'Muffler', Ржавого: 'Rusty', Шатуна: 'Grizzly', прораба: 'the foreman', рэкетира: 'the racketeer', Стали: 'Steel', Мясника: 'Butcher', Крана: 'Crane', Баяна: 'Bayan', громилы: 'the thug',
+  'Ночь на крыше': 'A night on the roof', 'Для души': 'For the soul of it', 'Гаражи': 'The garages', 'сила удара': 'punching power', 'сила удара {1}': 'punching power {1}', 'уклоны {1}': 'evasion {1}',
+  'Двор Баяна, ставка ${1}: {2} против {3}': "Bayan's yard, ${1} bet: {2} vs {3}", 'Долг Гуся: {1} против {2}': "Goose's debt: {1} vs {2}",
+  '{1} решением судей': '{1} by decision', '{1} нокаутом': '{1} by knockout',
+
   ...MOVES,
   ...COMBOS,
   // --- signs in the arenas (drawn on canvases) ---
@@ -293,6 +305,7 @@ export const EN_RX: [RegExp, string | ((...p: string[]) => string)][] = [
   [/^Попало (\d+) из (\d+)(?:, в блок (\d+))?$/, (h, n, b) => `Landed ${h} of ${n}${b ? `, ${b} blocked` : ''}`], [/^Загружено ударов: (\d+)$/, 'Strikes loaded: $1'],
   [/^Загружено связок: (\d+)$/, 'Combos loaded: $1'], [/^Сохранено: (.+)$/, 'Saved: $1'], [/^Классические связки \((\d+)\)$/, 'Classic combos ($1)'],
   [/^(.+): (\d+\.\d+) с$/, '$1: $2 s'],
+  [/^(.+) ×(\d)( · .+)?$/, '$1 ×$2$3'],
   // move lists joined with arrows / dots (combo names, zones)
   [/^(.+) → (.+)$/, '$1 → $2'], [/^(.+) · (.+)$/, '$1 · $2'], [/^(.+), (.+)$/, '$1, $2'],
 ];

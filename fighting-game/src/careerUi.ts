@@ -754,7 +754,7 @@ export class CareerUi {
         <div>
           <div class="fname">${esc(f.name)}</div>
           <div class="fmeta">${esc(d.name)} · ${f.height.toFixed(2)} м · ${f.weight} кг · бои ${f.record.w}–${f.record.l}</div>
-          <div class="fmeta">${isChamp(this.c, f) ? `<b class="belt">🏆 Чемпион мира</b>, ${classOf(f).name.toLowerCase()}` : `<b>#${rankOf(this.c, f)}</b> в рейтинге, ${classOf(f).name.toLowerCase()}`}${rivalsOf(this.c, f).length ? ` · <span class="rival">враги: ${rivalsOf(this.c, f).map((x) => esc(short(x))).join(', ')}</span>` : ''}</div>
+          <div class="fmeta">${isChamp(this.c, f) ? `<b class="belt">🏆 Чемпион мира</b>, ${classOf(f).name.toLowerCase()}` : rankOf(this.c, f) > 0 ? `<b>#${rankOf(this.c, f)}</b> в рейтинге, ${classOf(f).name.toLowerCase()}` : `ещё не в рейтинге, ${classOf(f).name.toLowerCase()}`}${rivalsOf(this.c, f).length ? ` · <span class="rival">враги: ${rivalsOf(this.c, f).map((x) => esc(short(x))).join(', ')}</span>` : ''}</div>
         </div>
         <div class="rate"><b>${rating(f)}</b><span>рейтинг</span></div>
       </div>

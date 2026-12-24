@@ -653,14 +653,21 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
 - After a ground exchange, fighters standing up inside each other are eased apart so
   contact comes back (was: they fought passing through each other). Tool: `contact`.
 
-- English (user: the Russian audience is smaller): `i18n.ts` — the code keeps its Russian strings;
-  a MutationObserver translates every text node / title / placeholder as it appears (`tr`: exact
-  dictionary `EN`, then patterns `EN_RX` whose captured parts are translated again, then sentence by
-  sentence; cached), canvas signs in arena.ts go through `tr` in fillText. Dictionaries in
-  `i18nEn.ts` (part 1 = the sandbox; career menus and the story still to come). Language:
-  localStorage `arena-lang-v1`, default by the phone's language (ru/uk/be/kk = Russian); dock button
-  🌐 switches and reloads. Untranslated Cyrillic seen on screen is collected in `__i18nMissing`;
-  the Playwright script `miss.cjs` (scratchpad) plays the sandbox in English and dumps it.
+- English (user: the Russian audience is smaller; then: translate everything): the whole game, the career
+  and the story included. The code keeps its Russian strings; `i18n.ts` translates every text node / title /
+  placeholder as it appears (MutationObserver -> `tr`), canvas signs in arena.ts go through `tr` too.
+  Dictionaries: `i18nEn.ts` (`EN` by hand + patterns `EN_RX`; the sandbox, cases of names, glued pieces)
+  over `i18nDict.ts` (`DICT`, ~3500 texts of the career and the acts, `{1}` = a part put in at run time).
+  `tr`: exact text, then templates (the most specific first, their parts translated again), names, quotes
+  «», icons, brackets, then piece by piece (sentences, `;`, `·`, `:`...); the last resort is Latin letters,
+  counted in `__i18nMissing`. Language: localStorage `arena-lang-v1`, default by the phone's language
+  (ru/uk/be/kk = Russian); dock button 🌐 switches and reloads.
+  **A new Russian text needs its English**: `node tools/i18n.cjs` counts texts without English (must be 0),
+  `OUT=l.json node tools/i18n.cjs list src/x.ts` numbers them, `OUT=l.json node tools/i18n.cjs add t.txt`
+  takes lines `N|English`, `stale` = English nobody uses. `EN=1 tools/run.sh scenecheck 16` plays the story
+  and lists what is still not translated (`EN=dump` prints every pair). Names: Goose, Brick, Scar, Steel,
+  Fox / Old Fox, Velvet, Butcher, Grizzly (Шатун), Muffler, Rusty; Iron Horses, Factory No. 5, Iron Fist,
+  Red October, the Paratroopers, the Chemists; The Horseshoe, City Ring, Velvet's Cup, "basement boy".
 - **Own tournaments** (`custom.ts` + `customUi.ts`, the "Турниры" button by "Карьера"; user: a fighter
   generator and editor, realistic, stats up to the story's maximum, a points budget so not all can be
   maxed, tournaments of them, transfer between devices). `CustomFighter`: name/nick, style, height

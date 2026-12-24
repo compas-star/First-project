@@ -14,7 +14,7 @@ import { addMood } from './life';
 import { story, main, heavy, npc, place, levelOf } from './story';
 import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
-import { partsLeft, fightToll, cannot, DOW, energyOf } from './city';
+import { partsLeft, storyToll, cannot, DOW, energyOf } from './city';
 import { ladder } from './clubs';
 import { waited, kid, gus, kirpich, shatun, scar as scarOf, P, homeMap, type A1Fight, type Act1Card } from './act1';
 import type { FighterParams } from './config';
@@ -390,7 +390,6 @@ function kidFight(c: Career, a: Act3): A1Fight {
       k2.busyFrom = c2.day;
       k2.busyUntil = c2.day + days;
       k2.busyWhat = ['', 'сломан нос', 'рука в гипсе', 'разбито колено'][hurt];
-      a.pending = 't7';
       if (r.won) return { lines: ['Тимоха выстоял против Мясника! Сломан нос, но он победил. Зал ревёт'] };
       return { lines: [
         a.flags.present && hurt < 3 ? 'Ты выбросил полотенце. Тимоху избили' : 'Мясник добивал лежачего',
@@ -733,15 +732,15 @@ const CARDS: Card[] = [
       ],
     }),
     opts: [
-      { id: 'come', label: 'Приехать на его бой', run: (_c, a) => {
+      { id: 'come', label: 'Приехать на его бой', run: (c, a) => {
         a.flags.present = 1;
         risk(a, -1, '');
-        a.pending = 't6';
+        a.flags.boutDay = c.day + 1;
         return { lines: ['Ты будешь в его углу. С полотенцем'] };
       } },
-      { id: 'talk', label: 'Отговорить', run: (_c, a) => {
+      { id: 'talk', label: 'Отговорить', run: (c, a) => {
         if (a.flags.quarrel && !a.flags.kidDoubt) {
-          a.pending = 't6';
+          a.flags.boutDay = c.day + 1;
           return { lines: ['«Ты мне не отец», — и гудки. Он не послушал'] };
         }
         a.flags.kidDone = 1;
@@ -749,23 +748,23 @@ const CARDS: Card[] = [
         a.flags.hard = 1;
         return { lines: ['Тимоха долго молчит. Потом: «Ладно. Не пойду». Бархат в ярости: твой следующий соперник на ринге будет злее. Но Тимоха цел'] };
       } },
-      { id: 'fine', label: '«Справишься»', run: (_c, a) => {
+      { id: 'fine', label: '«Справишься»', run: (c, a) => {
         risk(a, 1, 'Сказал по телефону: «Справишься»');
-        a.pending = 't6';
+        a.flags.boutDay = c.day + 1;
         return { lines: ['«Да… справлюсь». Гудки'] };
       } },
     ],
   },
   {
     id: 't6', title: 'Разогрев', who: 'Тимоха и Мясник',
-    when: () => false,
+    when: (c, a) => !!a.flags.boutDay && c.day >= a.flags.boutDay,
     forced: true,
     text: () => 'Разогрев «Городского ринга». Тимоха против Мясника.',
     opts: [{ id: 'go', label: 'Смотреть бой', run: (c, a) => ({ lines: [], fight: kidFight(c, a) }) }],
   },
   {
     id: 't7', title: 'Больница', who: 'Тимоха',
-    when: () => false,
+    when: (c, a) => did(a, 't6') && c.day > (a.flags.hospDay ?? 0),
     follow: true,
     text: (c, a) => hospitalText(c, a),
     scene: (c, f, a) => hospitalScene(c, f, a),
@@ -838,7 +837,7 @@ const CARDS: Card[] = [
   },
   // Бархат answers for the interview or the book.
   {
-    id: 'hn', title: 'Чёрные костюмы', who: 'Люди Бархата',
+    id: 'hn', title: 'Чёрные костюмы', who: 'Люди Бархата', gap: 2,
     when: (c, a) => !!a.flags.hunted && c.day >= (a.flags.huntDay ?? c.day) + 3 && !(a.ch && c.day >= a.ch.nights[2] - 2),
     forced: true,
     text: () => 'Вечером дорогу перегораживает чёрная машина. «Аркадий Геннадьевич расстроен. Просил передать лично».',
@@ -892,10 +891,10 @@ const CARDS: Card[] = [
     ],
   },
   {
-    id: 'm1', title: 'Афиша', who: 'Бархат',
+    id: 'm1', title: 'Афиша', who: 'Бархат', gap: 3,
     when: (c, a) => (a.wins >= need(a) && ad(c, a) >= POSTER_AT && kidSettled(a)) || ad(c, a) >= POSTER_LATEST,
     forced: true,
-    text: (c, a) => (a.wins >= need(a) ? 'После боя Бархат выходит в ринг с микрофоном: «Чемпионат города! Первый с восемьдесят девятого года!» И называет твоё имя.' : 'Николаич пробил тебе место через старые связи: «Чемпионат города. Первый с восемьдесят девятого. Ты в списке. Последним».'),
+    text: (c, a) => (a.wins >= need(a) ? 'Бархат собрал полный зал и выходит в ринг с микрофоном: «Чемпионат города! Первый с восемьдесят девятого года!» И называет твоё имя.' : 'Николаич пробил тебе место через старые связи: «Чемпионат города. Первый с восемьдесят девятого. Ты в списке. Последним».'),
     scene: (c, f) => posterScene(c, f),
     opts: [{ id: 'ok', label: 'Дальше', run: (c, a, f) => {
       a.m = c.day;
@@ -1924,6 +1923,7 @@ export function act3Sides(c: Career): { id: string; label: string; no: string | 
 function sideAct(c: Career, a: Act3, f: CareerFighter, id: string): { lines: string[] } {
   const open = (card: string) => {
     a.pending = card;
+    a.flags.sideOpen = 1;
     return { lines: [] };
   };
   switch (id) {
@@ -1993,7 +1993,9 @@ export function act3Check(c: Career): string[] {
   }
   // A scene every 5 days at most, unless it cannot wait or goes on from the last one.
   const since = c.day - (a.flags.lastCard ?? -99);
-  const card = CARDS.find((x) => !did(a, x.id) && (since >= (x.gap ?? GAP3) || x.forced || x.follow) && x.when(c, a));
+  // One story a day; what cannot wait (a tournament night, a fight at the door) still can come.
+  const free = a.flags.sceneDay !== c.day;
+  const card = CARDS.find((x) => !did(a, x.id) && ((x.forced && x.gap === undefined) || (free && (since >= (x.gap ?? GAP3) || (x.follow && x.gap === undefined)))) && x.when(c, a));
   if (card) {
     a.pending = card.id;
     // A follow-up comes at once but pushes the next scene back too.
@@ -2092,6 +2094,10 @@ export function act3Choose(c: Career, opt: string): { lines: string[]; fight?: A
   const id = a.pending;
   a.pending = null;
   const r = o.run(c, a, f);
+  a.flags.sceneDay = c.day;
+  // Side lines he opened himself do not push the story back.
+  if (!a.flags.sideOpen) a.flags.lastCard = c.day;
+  a.flags.sideOpen = 0;
   // Баян and his yard come back as often as there is a stake or a debt.
   if (!r.fight && !a.done.includes(id) && !AGAIN.includes(id) && !r.stay) a.done.push(id);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
@@ -2103,7 +2109,7 @@ export function act3Choose(c: Career, opt: string): { lines: string[]; fight?: A
 
 export function act3FightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec } {
   const a = act3(c)!;
-  fightToll(f, false, c.day);
+  storyToll(f, c.day);
   const res = fight.after(c, f, r);
   if (a.pending && a.pending !== 'end' && a.done.includes(a.pending)) a.pending = null;
   if (!a.pending) act3Check(c);

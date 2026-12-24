@@ -254,6 +254,14 @@ export function cityNight(c: Career): string[] {
   return out;
 }
 
+/** A story fight takes the evening, not the day (user: no time left to work and train). */
+export function storyToll(f: CareerFighter, day: number): void {
+  worked(f, day);
+  f.energy = Math.max(0, energyOf(f) - 30);
+  f.sat = Math.max(0, satOf(f) - 15);
+  f.parts = Math.min(3, partOf(f) + 1);
+}
+
 /** Spends the fight's toll (energy, food) and the rest of his day. */
 export function fightToll(f: CareerFighter, tour = false, day?: number): void {
   if (day !== undefined) worked(f, day);

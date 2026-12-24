@@ -12,7 +12,7 @@ import { addMood } from './life';
 import { story, main, heavy, npc, place, levelOf } from './story';
 import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
-import { partsLeft, fightToll, DOW } from './city';
+import { partsLeft, storyToll, DOW } from './city';
 import { ladder, cup } from './clubs';
 import type { SceneSpec, SceneLine } from './cutscenes';
 import type { FighterParams } from './config';
@@ -797,7 +797,7 @@ const CARDS: Card[] = [
     ],
   },
   {
-    id: 's7', title: 'Ночной бой на крыше', who: 'Тимоха',
+    id: 's7', title: 'Ночной бой на крыше', who: 'Тимоха', side: true,
     when: (c, a) => !!a.flags.roofsOpen && a.debt > 0 && c.day >= a.roofNext && actDay(c, a) >= 18,
     text: () => `Сегодня ночью на крыше бой за деньги: три раунда, победителю $${ROOF_PAY}. Проигравшему — $20 и синяки.`,
     opts: [
@@ -967,7 +967,7 @@ const CARDS: Card[] = [
   },
   {
     id: 'b4', title: 'Фары у подъезда', who: '«Железные кони»',
-    when: (c, a) => did(a, 'b3') && !!a.flags.bkWar && !a.flags.bkRespect && !a.flags.bkJoin && actDay(c, a) >= 21,
+    when: (c, a) => did(a, 'b3') && !!a.flags.bkWar && !a.flags.bkRespect && !a.flags.bkJoin && actDay(c, a) >= 21 && c.day > (a.flags.lastCard ?? 0) + 1,
     forced: true,
     text: () => 'Ночь. У подъезда кругом мотоциклы. Глушитель выходит в свет фар — драться придётся.',
     scene: (c, f) => sceneB4(c, f),
@@ -1277,26 +1277,43 @@ function finish(c: Career, a: Act1, e: Ending, lines: string[]): { lines: string
 /** Opens the next scene if it is time (career shown, and at midnight). */
 export function act1Check(c: Career): string[] {
   const a = act(c);
-  if (!a || a.pending || (a.ending && did(a, 'end'))) return [];
+  if (!a || (a.ending && did(a, 'end'))) return [];
+  // A note opened and left lying does not hold the story up.
+  if (a.pending && !(BY[a.pending]?.side && !a.ending)) return [];
   if (a.ending) {
     a.pending = 'end';
     return [];
   }
-  // Scenes come every 2-3 days, not every day (user); forced ones (a knock at the door, the
-  // 30th) do not wait.
-  const rest = c.day - (a.flags.lastCard ?? -99) < SCENE_GAP || a.flags.lastSide === c.day;
-  // The small ones (notes, tapes, jobs) never got a day of their own in thirty days: now one may
-  // come on the free day between two scenes, at most every four days.
-  const small = c.day - (a.flags.lastCard ?? -99) >= 1 && c.day - (a.flags.lastSide ?? -99) >= 4 && did(a, 's2');
-  const ready = CARDS.filter((x) => !did(a, x.id) && x.when(c, a));
-  const sides = ready.filter((x) => x.side);
-  const card = ready.find((x) => x.forced) ?? (small && sides.length ? sides[Math.floor(Math.random() * sides.length)] : rest ? undefined : ready.find((x) => !x.side) ?? sides[0]);
-  if (!card) return [];
-  a.pending = card.id;
-  if (card.side) a.flags.lastSide = c.day;
-  // A small one does not push the next real scene back.
-  if (!card.side) a.flags.lastCard = c.day;
-  return [`🎬 Сюжет: «${card.title}»`];
+  // One story a day; a real scene every 2-3 days (user: too many, no time to work and train), the
+  // sooner one only while others queue behind it. Forced ones (a knock at the door, the 30th) do not wait.
+  const ready = CARDS.filter((x) => !x.side && !did(a, x.id) && x.when(c, a));
+  const since = c.day - (a.flags.lastCard ?? -99);
+  const card = ready.find((x) => x.forced) ?? (since >= (ready.length > 1 ? SCENE_GAP : SCENE_GAP + 1) && a.flags.sceneDay !== c.day ? ready[0] : undefined);
+  if (card) {
+    a.pending = card.id;
+    a.flags.lastCard = c.day;
+    return [`🎬 Сюжет: «${card.title}»`];
+  }
+  // The small ones (notes, tapes, jobs, the roofs) wait by the phone until he opens them himself.
+  const fresh = act1Notes(c).filter((x) => !a.flags[`note_${x.id}`]);
+  for (const x of fresh) a.flags[`note_${x.id}`] = 1;
+  return fresh.map((x) => `📝 «${x.title}» — у телефона, если будет время`);
+}
+
+/** The small scenes ready now: by the phone, opened only if the player wants. */
+export function act1Notes(c: Career): { id: string; title: string; who: string }[] {
+  const a = act(c);
+  if (!a || a.ending || c.act2) return [];
+  return CARDS.filter((x) => x.side && x.id !== a.pending && !did(a, x.id) && x.when(c, a)).map((x) => ({ id: x.id, title: x.title, who: x.who }));
+}
+
+export function openNote(c: Career, id: string): string | null {
+  const a = act(c);
+  if (!a || !act1Notes(c).some((x) => x.id === id)) return 'Уже поздно';
+  if (a.pending && !BY[a.pending]?.side) return 'Сначала — сюжет по телевизору';
+  a.pending = id;
+  save(c);
+  return null;
 }
 
 /** Midnight: Monday payments, the 20th. Runs after the date moved on. */
@@ -1425,6 +1442,8 @@ export function act1Choose(c: Career, opt: string): { lines: string[]; fight?: A
   const id = a.pending;
   a.pending = null;
   const r = o.run(c, a, f);
+  a.flags.sceneDay = c.day;
+  if (!card.side && id !== 's7pay') a.flags.lastCard = c.day;
   // A fight keeps the card's scene open until the fight is over (its result sets what's next).
   // The roof fight comes back every few nights: never marked done.
   if (!r.fight && !a.done.includes(id) && id !== 's7' && id !== 's7pay') a.done.push(id);
@@ -1438,7 +1457,7 @@ export function act1Choose(c: Career, opt: string): { lines: string[]; fight?: A
 
 export function act1FightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec } {
   const a = act(c)!;
-  fightToll(f, false, c.day);
+  storyToll(f, c.day);
   const res = fight.after(c, f, r);
   if (a.pending && a.pending !== 'end' && did(a, a.pending)) a.pending = null;
   if (!a.pending) act1Check(c);

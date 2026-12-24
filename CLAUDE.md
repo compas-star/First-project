@@ -527,6 +527,14 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   Tools: `scenecheck [runs] [dump]` plays acts 1-3 and reads every text and film (broken text, hidden
   speakers, unreachable cards). A UI monkey (Playwright, random taps with fights and films stubbed)
   found the menu bugs; worth rewriting when menus change (count page errors, days, act progress).
+- **Pace of the story** (user: not several scenes a day, leave time to work and train): one story a day
+  (`flags.sceneDay`; forced ones, tournament nights and a scene's direct continuation excepted). Act 1:
+  a real scene every 2-3 days; `side: true` cards (notes, tapes, jobs, the roofs s7) never open by
+  themselves: `act1Notes`/`openNote`, listed in the phone sheet ("По желанию", data-act 'a1note'), an
+  opened note left lying does not block the story. Act 3: gaps count from the day a scene was dealt with;
+  Тимоха's bout is the day after the call (`boutDay`), the hospital the morning after, the poster >= 3 days
+  later. Story fights take one part of the day and 30 energy (`storyToll`). `scenecheck` prints the pace;
+  now days with a scene: act 1 ~9 of 21, act 2 ~18 of 46, act 3 ~26 of 113 (tournament nights included).
 - District clubs (stage 2, user: no wrestlers, Russian boxers etc., recognisable looks):
   «Железный кулак» (Шрам's, Thai, skin `ironfist`: black/gold), «Красный Октябрь» (Soviet
   boxing school, `sovboxer`: red vest + trunks, white boots), «Десант» (veterans, `vdv`:

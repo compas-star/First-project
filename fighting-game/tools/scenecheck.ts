@@ -4,7 +4,7 @@
 // run.sh scenecheck [runs] [dump] (dump = print every distinct text, by card)
 import { newCareer, nextDay, rating, type Career } from '../src/career';
 import { actCard, actChoose, actFightDone, actSeen, actFilm, actCheck } from '../src/acts';
-import { act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
+import { act1Notes, openNote, act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
 import { act2Fee } from '../src/act2';
 import { act3Buttons, act3Act, act3BrFight, act3Sides } from '../src/act3';
 import { brCount } from '../src/bracket';
@@ -15,6 +15,10 @@ const DUMP = process.argv[3] === 'dump';
 const seen: Record<string, number> = {};
 const texts = new Map<string, Set<string>>();
 const bad = new Set<string>();
+/** Pace: what the story brought by itself each day (not the notes and side lines he opened). */
+const pace: { run: number; day: number; act: number; ids: string[] }[] = [];
+const days: Record<number, number> = {};
+let RUN = 0;
 const ends: Record<string, number> = {};
 let locks = 0;
 
@@ -59,6 +63,12 @@ function cards(c: Career): void {
     const act = c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
     const at = `${act}:${card.id}`;
     seen[at] = (seen[at] ?? 0) + 1;
+    const own = c.act3?.flags.sideOpen || (act === 1 && /^(tp|v|j|w|r|s7)/.test(card.id));
+    if (!own) {
+      const last = pace[pace.length - 1];
+      if (last && last.run === RUN && last.day === c.day && last.act === act) last.ids.push(card.id);
+      else pace.push({ run: RUN, day: c.day, act, ids: [card.id] });
+    }
     text(at, `${card.title} / ${card.who}`);
     text(at, card.text);
     if (card.film) {
@@ -81,10 +91,13 @@ function cards(c: Career): void {
   }
 }
 for (let run = 0; run < RUNS; run++) {
+  RUN = run;
   const c = newCareer();
   const strong = run % 3 !== 0;
   for (let d = 0; d < 330 && !(c.act3?.ending && c.act3.done.includes('end')); d++) {
     c.incidents = [];
+    const an = c.act3 ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : !c.act1?.ending ? 1 : 0;
+    days[an] = (days[an] ?? 0) + 1;
     if (strong) for (const f of c.roster) for (const k of Object.keys(f.stats) as (keyof typeof f.stats)[]) f.stats[k] = f.caps[k];
     if (c.act1?.ending) ladder(c).stage = Math.max(ladder(c).stage, 2);
     if (c.act1) c.act1.flags.job_site = c.act1.flags.job_market = 3;
@@ -94,6 +107,8 @@ for (let run = 0; run < RUNS; run++) {
     }
     actCheck(c);
     cards(c);
+    const nt = act1Notes(c);
+    if (nt.length && Math.random() < 0.3 && !openNote(c, nt[0].id)) cards(c);
     if (c.act3) {
       for (const w of ['bk', 'ch'] as const) {
         const br = c.act3[w];
@@ -131,6 +146,13 @@ for (let run = 0; run < RUNS; run++) {
 }
 console.log('endings', ends, 'softlocks', locks);
 console.log('cards seen', Object.entries(seen).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, n]) => `${k}×${n}`).join(' '));
+for (const act of [1, 2, 3]) {
+  const d = pace.filter((x) => x.act === act);
+  const gaps = d.slice(1).flatMap((x, i) => (x.run === d[i].run ? [x.day - d[i].day] : []));
+  const combos: Record<string, number> = {};
+  for (const x of d) if (x.ids.length > 1) combos[x.ids.join('+')] = (combos[x.ids.join('+')] ?? 0) + 1;
+  console.log(`act ${act}: ${(days[act] / RUNS).toFixed(0)} days, story on ${(d.length / RUNS).toFixed(1)} of them, gap ${(gaps.reduce((x, y) => x + y, 0) / gaps.length).toFixed(1)}, next day ${gaps.filter((g) => g === 1).length}/${gaps.length}, several a day: ${Object.entries(combos).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k}×${n}`).join(' ')}`);
+}
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);
 if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);

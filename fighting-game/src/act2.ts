@@ -11,7 +11,7 @@ import { addMood } from './life';
 import { story, main, heavy, npc, place, levelOf } from './story';
 import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
-import { partsLeft, fightToll } from './city';
+import { partsLeft, storyToll } from './city';
 import { ladder, clubOf } from './clubs';
 import { kirpich, scar, kid, gus, shatun, P, homeMap, kidMet, type A1Fight, waited } from './act1';
 import { MOVE_BY_ID } from './moves';
@@ -534,7 +534,7 @@ const CARDS: Card[] = [
   },
   {
     id: 's6', title: 'Первый бой Тимохи', who: 'Тимоха',
-    when: (c, a) => day2(c, a) >= 25 && c.roster.some((x) => x.name.includes('Тимоха')),
+    when: (c, a) => c.day !== a.flags.lastCard && day2(c, a) >= 25 && c.roster.some((x) => x.name.includes('Тимоха')),
     text: () => 'Тимоха выходит на свой первый бой на крыше. Ты в его углу.',
     forced: true,
     opts: [{ id: 'go', label: 'В угол Тимохи', run: (c, a, f) => {
@@ -1099,6 +1099,7 @@ export function act2Choose(c: Career, opt: string): { lines: string[]; fight?: A
   const id = a.pending;
   a.pending = null;
   const r = o.run(c, a, f);
+  a.flags.lastCard = c.day;
   if (!r.fight && !a.done.includes(id) && !(id === 't1' && opt === 'fee')) a.done.push(id);
   if (id === 't1' && opt === 'fee') a.pending = 't1';
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
@@ -1111,7 +1112,7 @@ export function act2Choose(c: Career, opt: string): { lines: string[]; fight?: A
 
 export function act2FightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec } {
   const a = act2(c)!;
-  fightToll(f, false, c.day);
+  storyToll(f, c.day);
   const res = fight.after(c, f, r);
   if (a.pending && a.pending !== 'end' && a.done.includes(a.pending)) a.pending = null;
   if (!a.pending) act2Check(c);

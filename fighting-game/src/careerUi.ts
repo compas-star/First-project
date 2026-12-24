@@ -37,7 +37,7 @@ import {
   cupTier, cupCallDue, cupCallDone, cupTonight, cupNight, cupResult, cupCountRest, cupBet, cupPerson, coef, isOurs, nightDay,
   STREET_TIER, CUP_TIER, CUP_PRIZE, CUP_FEE, CUP_NIGHTS, CUP_ROUND_NAME, STAGE_NAME, type Club, type CupMatch,
 } from './clubs';
-import { homeMap, callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
+import { act1Notes, openNote, homeMap, callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
 import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, forcedNow } from './acts';
 import { act2Fee, inSewer } from './act2';
 import { act3Act, act3BrFight, act3Sides, BK_PRIZE, CH_PRIZE } from './act3';
@@ -361,6 +361,7 @@ export class CareerUi {
     const a = act(c);
     const cpc = ladder(c).open ? cup(c) : null;
     const calls = (c.incidents?.length ?? 0) + (pendingChapter(c) ? 1 : 0) + (cpc && cpc.call && !cpc.ours && !cpc.rounds.length ? 1 : 0);
+    const notes = act1Notes(c);
     const card = actCard(c);
     cupAdvance(c);
     const amb = ambushFight(c);
@@ -374,10 +375,11 @@ export class CareerUi {
       myCup ? `<button type="button" class="banner hot" data-act="to" data-s="cup">🏆 Вечер Кубка «Подковы» — твой бой</button>` : tonightCup ? `<button type="button" class="banner" data-act="to" data-s="cup">🏆 Сегодня вечер Кубка: ${CUP_ROUND_NAME[tonightCup.r].toLowerCase()} — смотреть и ставить</button>` : '',
       card ? `<button type="button" class="banner hot" data-act="obj" data-o="tv">🎬 ${esc(card.title)} — ${card.film && !card.watched ? 'включи телевизор' : 'выбери, что делать'}</button>` : '',
       calls ? `<button type="button" class="banner" data-act="obj" data-o="phone">📞 Звонков: ${calls}</button>` : '',
+      !calls && notes.length ? `<button type="button" class="banner" data-act="obj" data-o="phone">📝 Записки: ${notes.length} · по желанию</button>` : '',
     ].join('');
     const look = HOME_LOOK[f.discipline] ?? HOME_LOOK.mma;
     const art = homeSvg({
-      badges: { tv: card ? '!' : '', phone: calls ? String(calls) : '', calendar: c.events.some((e) => e.f && !e.done && e.day === c.day) ? '!' : '' },
+      badges: { tv: card ? '!' : '', phone: calls + notes.length ? String(calls + notes.length) : '', calendar: c.events.some((e) => e.f && !e.done && e.day === c.day) ? '!' : '' },
       tvOn: !!card, lost: !!a?.flags.lost, sewer: inSewer(c), skin: SKIN_TONES[f.name.length % SKIN_TONES.length], shorts: look[0], hair: look[1],
       part: partOf(f), sleepy: partsLeft(c, f) === 0 && !bookedOn(c, f, c.day),
     });
@@ -441,7 +443,8 @@ export class CareerUi {
         const remind = cpp && !cpp.ours && !cpp.rounds.length && cpp.call
           ? `<div class="incident"><div class="h2">📞 Бармен «Подковы»</div><div>Кубок №${cpp.n} — ${dayName(cpp.day)} (${weekday(cpp.day)}). 16 бойцов, $1000 победителю, взнос $${CUP_FEE}.</div><button type="button" class="primary" data-act="cupjoin">Записаться</button></div>`
           : '';
-        const list = remind + this.storyCard() + this.incidents();
+        const notes = act1Notes(c).map((x) => `<div class="incident"><div class="h2">📝 ${esc(x.title)}</div><div class="who">${esc(x.who)}</div><button type="button" data-act="a1note" data-o="${x.id}">Заняться</button></div>`).join('');
+        const list = remind + this.storyCard() + this.incidents() + (notes ? `<div class="fnote">По желанию: можно не делать.</div>${notes}` : '');
         return `${head('Телефон')}${list || '<div class="fnote">Тишина. Никто не звонит.</div>'}`;
       }
       case 'door':
@@ -1660,6 +1663,12 @@ export class CareerUi {
       }
       case 'a1pay':
         return say(act1Pay(c, Number(b.dataset.n)));
+      case 'a1note': {
+        const no = openNote(c, b.dataset.o!);
+        if (no) return say(no);
+        this.sheet = 'tv';
+        return say(null);
+      }
       case 'a1tape': {
         const r = watchLesson(c);
         if (!r.scene) return say(r.text);

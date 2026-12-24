@@ -252,16 +252,59 @@ export class CareerUi {
       </div>`;
     }
     return this.act1CardHtml().replace('class="incident story act1"', 'class="incident story act1 forced"') +
-      '<div class="fnote">От этого не уйти: пока не разберёшься, день не закончится.</div>';
+      (this.c.play ? '' : '<div class="fnote">От этого не уйти: пока не разберёшься, день не закончится.</div>');
+  }
+
+  /** The clock of a played step: starts when the step is first shown, runs out as a choice of its own. */
+  private playKey = '';
+  private playFrom = 0;
+  private playTimer = 0;
+  private playSpent(key: string, time: number): number {
+    if (key !== this.playKey) {
+      this.playKey = key;
+      this.playFrom = performance.now();
+    }
+    const spent = (performance.now() - this.playFrom) / 1000;
+    clearTimeout(this.playTimer);
+    this.playTimer = window.setTimeout(() => {
+      if (this.open && actCard(this.c)?.play?.key === key) this.pickAct('late');
+    }, Math.max(0.2, time - spent) * 1000);
+    return Math.min(time, spent);
+  }
+
+  private pickAct(opt: string): void {
+    const c = this.c;
+    const was = !!c.play;
+    const r = actChoose(c, opt);
+    if (!c.play) this.playKey = '';
+    if (r.fight) {
+      if (was && r.lines.length) this.toast = r.lines.join(' · ');
+      return this.a1Fight(r.fight);
+    }
+    if (r.lines.length) this.toast = r.lines.join(' · ');
+    if (r.scene) {
+      $('career').hidden = true;
+      clearInterval(this.timer);
+      return this.hooks.scene(r.scene, () => this.show());
+    }
+    this.render();
   }
 
   private act1CardHtml(): string {
     const card = actCard(this.c);
     if (!card) return '';
     const showOpts = !card.film || card.watched;
+    const pl = card.play;
+    const sq = (n: number, of: number, on: string, off: string) => Array.from({ length: of }, (_, i) => `<i style="background:${i < n ? on : off}"></i>`).join('');
+    const played = pl
+      ? `${pl.say ? `<div class="playsay">${esc(pl.say)}</div>` : ''}
+        <div class="playbar">${pl.steps > 1 ? `<span>Шаг ${pl.step} из ${pl.steps}</span>` : ''}${pl.mood !== undefined ? `<span>Расположение ${sq(Math.max(0, pl.mood), 5, '#7dff8a', '#3a3444')} нужно 4</span>` : ''}${pl.slips !== undefined ? `<span>Промахи ${sq(pl.slips, 2, '#ff5a6e', '#3a3444')} два — попался</span>` : ''}</div>
+        ${pl.time ? `<div class="playclock"><b style="animation-duration:${pl.time}s;animation-delay:-${this.playSpent(pl.key, pl.time).toFixed(2)}s"></b></div>` : ''}`
+      : '';
     return `<div class="incident story act1">
       <div class="h2">🎬 ${esc(card.title)}</div>
       <div class="who">${esc(card.who)}</div>
+      ${played}
       <div>${esc(card.text)}</div>
       ${card.sum?.length && showOpts ? `<div class="sumbox"><div class="h2">Твои решения</div>${card.sum.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
       ${card.film ? `<button type="button" class="${card.watched ? '' : 'primary'}" data-act="a1film">▶ ${card.watched ? 'Пересмотреть сцену' : 'Смотреть сцену'}</button>` : ''}
@@ -1683,15 +1726,7 @@ export class CareerUi {
         return this.hooks.scene(r.scene, () => this.show());
       }
       case 'a1': {
-        const r = actChoose(c, b.dataset.o!);
-        if (r.fight) return this.a1Fight(r.fight);
-        if (r.scene) {
-          this.toast = r.lines.join(' · ');
-          $('career').hidden = true;
-          clearInterval(this.timer);
-          return this.hooks.scene(r.scene, () => this.show());
-        }
-        return say(r.lines.join(' · ') || null);
+        return this.pickAct(b.dataset.o!);
       }
       case 'cupjoin':
         return say(cupJoin(c, me));

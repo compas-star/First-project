@@ -5,6 +5,8 @@ import { act1Card, act1Film, act1Seen, act1Choose, act1FightDone, act1Goal, act1
 import { act2Active, act2Card, act2Film, act2Seen, act2Choose, act2FightDone, act2Goal, act2Check } from './act2';
 import { act3Active, act3Card, act3Film, act3Seen, act3Choose, act3FightDone, act3Goal, act3Check, act3Buttons } from './act3';
 import { ambushFight, cup, cupNight, nightDay } from './clubs';
+import { main } from './story';
+import { PLAYS, playOpts, playStep, playText } from './play';
 import { kidNotes } from './memory';
 import type { SceneSpec } from './cutscenes';
 
@@ -19,12 +21,45 @@ export function actCheck(c: Career): string[] {
   return out;
 }
 
-export const actCard = (c: Career): Act1Card | null => (act3Active(c) ? act3Card(c) : act2Active(c) ? act2Card(c) : act1Card(c));
+const baseCard = (c: Career): Act1Card | null => (act3Active(c) ? act3Card(c) : act2Active(c) ? act2Card(c) : act1Card(c));
+export function actCard(c: Career): Act1Card | null {
+  const card = baseCard(c);
+  if (!card) return null;
+  const s = c.play;
+  // A scene being played: the card shows its step and cannot be left.
+  if (s && s.card === card.id && PLAYS[s.id]?.nodes[s.node]) {
+    const p = PLAYS[s.id];
+    return {
+      ...card, text: playText(c, s), film: false, watched: true, forced: true, sum: undefined, opts: playOpts(c, s, main(c)),
+      play: { key: `${s.id}:${s.node}`, say: s.say, mood: p.kind === 'talk' ? 2 + s.score : undefined, slips: p.kind === 'rush' || p.kind === 'sneak' ? s.slips : undefined, time: p.time, step: s.node + 1, steps: p.nodes.length },
+    };
+  }
+  return { ...card, opts: card.opts.filter((o) => !o.hidden) };
+}
 export const actFilm = (c: Career): SceneSpec | null => (act3Active(c) ? act3Film(c) : act2Active(c) ? act2Film(c) : act1Film(c));
 export const actSeen = (c: Career): void => (act3Active(c) ? act3Seen(c) : act2Active(c) ? act2Seen(c) : act1Seen(c));
 
 export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1Fight; scene?: SceneSpec } {
   kidNotes(c);
+  const card = baseCard(c);
+  const s = c.play;
+  if (s && card && s.card === card.id && PLAYS[s.id]?.nodes[s.node]) {
+    const end = playStep(c, s, main(c), opt);
+    if (!end) {
+      save(c);
+      return { lines: [] };
+    }
+    c.play = undefined;
+    const r = actChoose(c, end);
+    return s.say ? { ...r, lines: [s.say, ...r.lines] } : r;
+  }
+  c.play = undefined;
+  const o = card?.opts.find((x) => x.id === opt);
+  if (card && o?.play && !o.no) {
+    c.play = { id: o.play, card: card.id, node: 0, score: 0, slips: 0 };
+    save(c);
+    return { lines: [] };
+  }
   if (act3Active(c)) return act3Choose(c, opt);
   if (act2Active(c)) {
     const r = act2Choose(c, opt);

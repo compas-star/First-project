@@ -46,7 +46,7 @@ function play(c: Career, days: number, log: string[]): void {
         break;
       }
       const o = opts[Math.floor(Math.random() * opts.length)];
-      twice(c, card.id, o.id);
+      if (!card.play) twice(c, card.id, o.id);
       const r = actChoose(c, o.id);
       log.push(`д${c.day} ${card.id}:${o.id} ${r.lines.join("; ")} [done ${c.act2?.done.join(",")} p=${c.act2?.pending}]`);
       if (r.fight) {

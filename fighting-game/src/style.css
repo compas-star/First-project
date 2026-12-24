@@ -2680,3 +2680,10 @@ body.cutting #btnRec {
 #career .cuslot:disabled { opacity: 0.55; }
 
 #career .sumbox { margin: 10px 0; padding: 10px; border: 3px solid #3a3444; background: #14101c; display: grid; gap: 6px; }
+
+#career .playsay { padding: 10px; border-left: 4px solid #ffd23f; background: #14101c; margin: 6px 0; }
+#career .playbar { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; font-size: 0.85em; opacity: 0.9; }
+#career .playbar i { display: inline-block; width: 12px; height: 12px; margin-right: 3px; vertical-align: -1px; }
+#career .playclock { height: 12px; background: #3a3444; margin: 8px 0; overflow: hidden; }
+#career .playclock b { display: block; height: 100%; background: #ff5a6e; transform-origin: left; animation: playclock linear forwards; }
+@keyframes playclock { from { transform: scaleX(1); } to { transform: scaleX(0); } }

@@ -404,6 +404,9 @@ function kidFight(c: Career, a: Act3): A1Fight {
 // ---------- Cards ----------
 
 interface Opt {
+  /** Starts a played scene (play.ts); its end picks a hidden option of this card. */
+  play?: string;
+  hidden?: boolean;
   id: string;
   label: string;
   no?: (c: Career, a: Act3, f: CareerFighter) => string | null;
@@ -894,7 +897,14 @@ const CARDS: Card[] = [
         { who: 1, text: 'Вот. Пишу.', shot: 'close1' },
       ],
     }),
-    opts: [{ id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: { opp: thugOf(c), tier: streetTier('Улица'), title: `${short(f)} против человека Бархата`, after: (_c2, f2, r) => {
+    opts: [{ id: 'talk', label: 'Поговорить по-человечески', play: 'suits', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (_c, a, f) => {
+        a.flags.suitsPal = 1;
+        addMood(f, 10);
+        return { lines: ['Машина уехала. Бархату доложили: «Не нашли». Ты стоял под фонарём'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (c, a, f) => BY.hn.opts.find((x) => x.id === 'fight')!.run(c, a, f) },
+      { id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: { opp: thugOf(c), tier: streetTier('Улица'), title: `${short(f)} против человека Бархата`, after: (_c2, f2, r) => {
       a.done.push('hn');
       if (r.won) {
         f2.fame += 3;
@@ -1021,6 +1031,12 @@ const CARDS: Card[] = [
     text: (_c, a) => `${a.flags.nika && !a.flags.nikaCold ? 'Ника нашла' : 'Николаич нашёл'} Старого Лиса, отца букмекера: загородный дом, у ворот охрана. Книга ставок с 1989 года — у него в сейфе.`,
     opts: [
       { id: 'fight', label: 'Пробиться', run: (c, a, f) => ({ lines: [], fight: guardFight(c, a, f, 0) }) },
+      { id: 'sneak', label: 'Через забор, тихо', play: 'fence', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (_c, a) => {
+        a.pending = 'c4b';
+        return { lines: ['Ты внутри. В кресле у окна старик: «Я уж думал, никто не придёт»'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (c, a, f) => ({ lines: [], fight: guardFight(c, a, f, 0) }) },
       { id: 'pay', label: 'Заплатить охране $500', no: (c) => (c.money < 500 ? 'нужно $500' : null), run: (c, a) => {
         c.money -= 500;
         a.pending = 'c4b';
@@ -1180,6 +1196,13 @@ const CARDS: Card[] = [
     text: () => 'В прачечной тёти Вали двое в чёрных костюмах: «Охрана. Сто пятьдесят в неделю». Тётя Валя белая как простыня.',
     opts: [
       { id: 'fight', label: 'Выставить их', run: (c, a, f) => ({ lines: [], fight: sideFight(c, a, f, 'v1', club(c, 'velvet').members[3] ?? butcher(c), 'Прачечная', 'Сборщик лежит в корзине с бельём. Тётя Валя: «Пироги по понедельникам — твои»', 'Сборщик сильнее. Тётя Валя платит сама и плачет') }) },
+      { id: 'talk', label: 'Встать за прилавок', play: 'laundry', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (_c, a, f) => {
+        a.flags.valyaSafe = 1;
+        addMood(f, 10);
+        return { lines: ['Ушли чистые, без пятна и без адресов. Даже спасибо сказали. Тётя Валя: «Пироги по понедельникам — твои»'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (c, a, f) => BY.v1.opts.find((x) => x.id === 'fight')!.run(c, a, f) },
       { id: 'pay', label: 'Заплатить за неё $150', no: (c) => (c.money < 150 ? 'нужно $150' : null), run: (c, a) => {
         c.money -= 150;
         a.flags.valyaSafe = 1;
@@ -1222,8 +1245,21 @@ const CARDS: Card[] = [
   },
   {
     id: 'p2', title: 'Драка у причала', who: '«Порт»', side: true, when: () => false,
-    text: () => 'Третья смена в порту. Бригадир Якорь собрал ребят у причала: «Новенький, говорят, боксёр. Ну-ка, Кран, проверь его».',
-    opts: [{ id: 'go', label: 'К причалу', run: (c, a, f) => ({ lines: [], fight: sideFight(c, a, f, 'p2', club(c, 'port').members[1] ?? club(c, 'port').members[0], 'Причал', 'Кран сидит на кнехте и смеётся. Якорь: «Свой. «Порт» за тебя»', 'Кран сильнее. Якорь: «Ничего, приходи ещё»') }) }],
+    text: () => 'Третья смена в порту. Бригадир Якорь собрал ребят у причала: «Новенький, говорят, боксёр. Ну-ка, Кран, проверь его. Хоть кулаками, хоть мешками».',
+    opts: [{ id: 'barge', label: 'Кто быстрее разгрузит баржу', play: 'barge', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (_c, a, f) => {
+        a.flags.portFriend = 1;
+        f.energy = Math.max(0, energyOf(f) - 25);
+        f.fame += 1;
+        addMood(f, 8);
+        return { lines: ['Кран сидит на мешке и дышит. Якорь: «Свой. «Порт» за тебя». Энергия −25'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (_c, _a, f) => {
+        f.energy = Math.max(0, energyOf(f) - 25);
+        addMood(f, -4);
+        return { lines: ['Кран быстрее. Якорь хлопает по спине, прямо по больному: «Зато честно». Энергия −25'] };
+      } },
+      { id: 'go', label: 'Выйти против Крана', run: (c, a, f) => ({ lines: [], fight: sideFight(c, a, f, 'p2', club(c, 'port').members[1] ?? club(c, 'port').members[0], 'Причал', 'Кран сидит на кнехте и смеётся. Якорь: «Свой. «Порт» за тебя»', 'Кран сильнее. Якорь: «Ничего, приходи ещё»') }) }],
   },
   {
     id: 'n2', title: 'Интервью', who: 'Ника Соколова', side: true, when: () => false,
@@ -2135,7 +2171,7 @@ export function act3Card(c: Career): Act1Card | null {
   return {
     id: card.id, title: card.title, who: card.who, text: card.text(c, a, f), forced: !!card.forced || waited(c, a.flags.lastCard),
     film: !!scene, watched: a.seen.includes(card.id),
-    opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null })).filter((o) => o.no !== 'не про тебя'),
+    opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null, play: o.play, hidden: o.hidden })).filter((o) => o.no !== 'не про тебя'),
   };
 }
 
@@ -2177,8 +2213,8 @@ export function act3Choose(c: Career, opt: string): { lines: string[]; fight?: A
   a.flags.sideOpen = 0;
   // Баян and his yard come back as often as there is a stake or a debt.
   if (!r.fight && !a.done.includes(id) && !AGAIN.includes(id) && !r.stay) a.done.push(id);
-  const mem = r.lines.length ? kidRemember(c, 3, id, opt) : null;
-  if (mem) r.lines.push(mem);
+  const mem = kidRemember(c, 3, id, opt);
+  if (mem && r.lines.length) r.lines.push(mem);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   if (!a.pending && !r.fight) act3Check(c);

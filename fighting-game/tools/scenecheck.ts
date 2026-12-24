@@ -22,6 +22,8 @@ const days: Record<number, number> = {};
 let RUN = 0;
 const ends: Record<string, number> = {};
 let locks = 0;
+const plays: Record<string, { n: number; fight: number }> = {};
+const outs: Record<string, number> = {};
 const sums: [number, number][] = [];
 const bonds: number[] = [];
 const own: Record<string, number> = {};
@@ -58,7 +60,7 @@ function fight(c: Career, at: string, ft: A1Fight | undefined): void {
   film(`${at} после боя`, res.scene);
 }
 function cards(c: Career): void {
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 16; k++) {
     if (ambushFight(c)) {
       ambushDone(c, c.roster[0], true);
       continue;
@@ -68,7 +70,7 @@ function cards(c: Career): void {
     const act = c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
     const at = `${act}:${card.id}`;
     seen[at] = (seen[at] ?? 0) + 1;
-    const own = c.act3?.flags.sideOpen || (act === 1 && /^(tp|v|j|w|r|s7)/.test(card.id));
+    const own = card.play || c.act3?.flags.sideOpen || (act === 1 && /^(tp|v|j|w|r|s7)/.test(card.id));
     if (!own) {
       const last = pace[pace.length - 1];
       if (last && last.run === RUN && last.day === c.day && last.act === act) last.ids.push(card.id);
@@ -91,8 +93,17 @@ function cards(c: Career): void {
       if (card.forced) locks++;
       return;
     }
-    const o = opts[Math.floor(Math.random() * opts.length)];
+    const o = card.play?.time && Math.random() < 0.15 ? { id: 'late' } : opts[Math.floor(Math.random() * opts.length)];
+    const pl = c.play && card.play ? { ...c.play } : null;
+    if (card.play?.say) text(at, card.play.say);
     const r = actChoose(c, o.id);
+    // A play stays on its card: the same day may show it several times.
+    if (pl && !c.play) {
+      const w = (plays[pl.id] ??= { n: 0, fight: 0 });
+      w.n++;
+      if (r.fight) w.fight++;
+      for (const l of r.lines) outs[`${pl.id}: ${l.slice(0, 40)}`] = (outs[`${pl.id}: ${l.slice(0, 40)}`] ?? 0) + 1;
+    }
     for (const l of r.lines) text(at, l);
     fight(c, at, r.fight);
   }
@@ -163,6 +174,8 @@ for (const act of [1, 2, 3]) {
   for (const x of d) if (x.ids.length > 1) combos[x.ids.join('+')] = (combos[x.ids.join('+')] ?? 0) + 1;
   console.log(`act ${act}: ${(days[act] / RUNS).toFixed(0)} days, story on ${(d.length / RUNS).toFixed(1)} of them, gap ${(gaps.reduce((x, y) => x + y, 0) / gaps.length).toFixed(1)}, next day ${gaps.filter((g) => g === 1).length}/${gaps.length}, several a day: ${Object.entries(combos).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k}×${n}`).join(' ')}`);
 }
+console.log('plays', plays);
+if (DUMP) console.log(outs);
 console.log('summary lines (least per act)', [1, 2, 3].map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);

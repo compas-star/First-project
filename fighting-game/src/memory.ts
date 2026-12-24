@@ -18,6 +18,10 @@ const KID: Record<string, [number, string]> = {
   '1:w2:let': [-1, 'Звали к Шраму. Сказал: «Решай сам». Я хотел, чтобы он сказал «останься».'],
   '2:kd:take': [2, 'Две недели за ним ходил. Сказал: «Заходи».'],
   '2:kd:home': [-2, 'Сказал: «Иди домой, пацан». Я пошёл. Не домой.'],
+  '2:h2:home': [2, 'Ночь. Их трое, я один. Он прибежал.'],
+  '2:h2:desant': [2, 'Ночь. Их трое, я один. Он прибежал.'],
+  '2:h2:market': [-1, 'Ночь. Их трое, я один. Он побежал на рынок. Я понимаю. Наверное.'],
+  '2:h2:late': [-1, 'Ночь. Их трое, я один. Никто не пришёл.'],
   '2:s6:go': [1, 'Мой первый бой. Он стоял в моём углу. Мне так было не страшно.'],
   '3:t1:take': [1, 'Взял меня в город. Я несу ведро. Это важное ведро.'],
   '3:t1:early': [-1, 'Сказал: «Рано, качайся». Качаюсь.'],
@@ -67,6 +71,8 @@ export const kidBond = (c: Career): number => log(c).reduce((s, x) => s + x.v, 0
 /** A choice was made: if it was about Тимоха, he writes it down. Returns the line to show. */
 export function kidRemember(c: Career, act: number, card: string, opt: string): string | null {
   const e = KID[`${act}:${card}:${opt}`];
+  // The night of two calls: only if it was he who called.
+  if (card === 'h2' && !inTeam(c)) return null;
   return e ? kidWrite(c, e[0], e[1]) : null;
 }
 
@@ -116,6 +122,10 @@ export function decisions(c: Career, act: 1 | 2 | 3): string[] {
     add(a2.promise, 'Дал Шраму слово про сына → он это помнит');
     add(a2.fixLay, 'Лёг за деньги Лиса → Лис знает твою цену');
     add(a2.lisEnemy, 'Взял деньги Лиса и не лёг → он ждёт случая');
+    add(a2.marketUnion, 'Поднял рынок → сорок человек встали рядом');
+    add(a2.nightHome, 'Ночью побежал домой → рынок сгорел');
+    add(a2.nightMarket, 'Ночью побежал на рынок → дома разгром');
+    add(a2.desHelp && c.act2.done.includes('h2'), 'Ночью позвал «Десант» → целы и рынок, и дом');
     add(a2.chemOut, 'Побил Сёму → «Химики» ушли из района');
     add(!a2.chemOut && a2.chemTax, 'Заплатил «Химикам» → они остались в районе');
     add(a2.desCold, 'Отказал «Десанту» → помощи от них не будет');

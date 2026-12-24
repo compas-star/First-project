@@ -547,6 +547,16 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   before the final (poster + 20): `hall` = they sit in the hall, cardio x1.05, lines in the final and
   the endings (`ownLast`). Аня is voice and captions only (no female body model). The final's
   preview tells the bonuses (`finalNote`). `scenecheck` also reads summaries, notes, prints the bonds.
+- **Played scenes** (`play.ts`; user: too many "came, threatened, had a fight"): a card option with
+  `play: '<id>'` starts a few steps on the card itself (`Career.play`, wrapped in `actCard`/`actChoose`
+  of acts.ts; the card is forced meanwhile). Kinds: `talk` (his mood 2 of 5, needs 4, 0 = lost), `rush`
+  (a clock per step, odds from the fighter's qualities shown on the button, two slips lose), `sneak`
+  (no clock), `whom` (two places at once, one choice, a clock). The end runs a `hidden` option of the
+  same card: `win` / `lose` / any `end`; the clock running out = 'late'. UI: `playSpent` + `pickAct`.
+  Used in: j1 `foreman`, act 2 h1 `market` (raise the market), h2 `night` («Два звонка»: home, market or
+  «Десант»; Тимоха remembers), k3 `yards` (run instead of a fight before the tournament), act 3 hn
+  `suits`, c4 `fence`, p2 `barge`, v1 `laundry`. The fight stays as a choice nearly everywhere.
+  `scenecheck` prints how the plays end; test pages: scratchpad `play.cjs`.
 - District clubs (stage 2, user: no wrestlers, Russian boxers etc., recognisable looks):
   «Железный кулак» (Шрам's, Thai, skin `ironfist`: black/gold), «Красный Октябрь» (Soviet
   boxing school, `sovboxer`: red vest + trunks, white boots), «Десант» (veterans, `vdv`:

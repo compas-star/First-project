@@ -386,6 +386,9 @@ function kidFight(c: Career, a: Act2, f: CareerFighter): A1Fight | null {
 // ---------- Cards ----------
 
 interface Opt {
+  /** Starts a played scene (play.ts); its end picks a hidden option of this card. */
+  play?: string;
+  hidden?: boolean;
   id: string;
   label: string;
   no?: (c: Career, a: Act2, f: CareerFighter) => string | null;
@@ -668,6 +671,17 @@ const CARDS: Card[] = [
       { id: 'fight', label: '«Рынок не ваш»', run: (c, a, f) => ({ lines: [], fight: streetFight(c, a, f, 'h1', zheka(c, f), [
         { who: 1, text: 'Ну, сам напросился.', shot: 'over1' },
       ], 'Жека убегает, теряя кепку. Рынок аплодирует. Теперь «Химики» точат на тебя зуб', 'Жека сильнее. «Химики» смеются: десятка со смены остаётся') }) },
+      { id: 'talk', label: 'Поднять рынок', play: 'market', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (_c, a, f) => {
+        a.flags.marketUnion = 1;
+        f.fame += 2;
+        addMood(f, 8);
+        return { lines: ['Сорок человек с ящиками и баба Зина с половником. Жека вспомнил, что он тут проездом. Известность +2. Но «Химики» запомнили, кто это начал'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (_c, a) => {
+        a.flags.chemTax = 1;
+        return { lines: ['Рынок разошёлся по местам. Жека хлопает в ладоши: «Красиво говорил». Десятка со смены остаётся'] };
+      } },
       { id: 'pay', label: 'Платить десятку', run: (_c, a) => {
         a.flags.chemTax = 1;
         return { lines: ['Рынок платит тебе на $10 меньше за смену, пока «Химики» здесь'] };
@@ -697,39 +711,53 @@ const CARDS: Card[] = [
     ],
   },
   {
-    id: 'h2', title: 'Ночной погром', who: '«Химики»',
+    id: 'h2', title: 'Два звонка', who: '«Химики»',
     when: (c, a) => did(a, 'h1') && day2(c, a) >= 18,
-    text: (c, a) => `Ночью кто-то разгромил ${yard(c) ? 'твой угол во дворе' : 'подвал'}: мешок срезан, зеркало разбито, на стене «ХИМ».${a.flags.chemTax ? ' Десятка со смены им показалась мало: «Шрам платит больше».' : ''}${c.roster.some((x) => x.name.includes('Тимоха')) ? ' Тимоха с фингалом: «Их было трое. Я одного достал!»' : ''}`,
-    scene: (c, f) => {
-      const k = kidIn(c);
-      return {
-        map: home(c), a: P(f, 0), b: P(k ?? f, 1), dist: 2.2, hide: [false, !k],
-        lines: [
-          { who: null, text: 'Утро. Опилки, стекло, срезанный мешок. На стене краской: «ХИМ»', shot: 'wide' },
-          ...(k
-            ? [
-                { who: 1 as const, text: 'Их трое было! Я одного достал! Кажется. Или он сам споткнулся.', shot: 'over1' as const },
-                { who: 0 as const, text: 'Дай посмотрю глаз.', shot: 'over0' as const },
-                { who: 1 as const, text: 'Кассеты целые. Я на них лежал.', shot: 'close1' as const },
-              ]
-            : [{ who: null, text: 'Коробка с кассетами цела: её не заметили под старым матом', shot: 'low' as const }]),
-          { who: 0, text: 'Ладно. Теперь моя очередь.', shot: 'close0' },
-        ],
-      };
-    },
+    text: (c, a) => `Половина четвёртого ночи. Звонит телефон${kidIn(c) ? '. И сразу второй — Тимохин' : ', и одновременно стучат по трубе сверху'}. «Химики» пришли ${a.flags.marketUnion ? 'за смелость рынка' : 'отвечать'} — сразу в двух местах.`,
+    scene: (c, f) => ({
+      map: home(c), a: P(f, 0), b: P(f, 1), dist: 2.2, hide: [false, true],
+      lines: [
+        { who: null, text: 'Ночь. Телефон звонит так, будто знает, что случилось', shot: 'wide' },
+        { who: 2, name: '📞 Баба Зина', text: 'Горим, сынок! Они ящики подожгли! Рустам с ведром, а ведро дырявое!', shot: 'close0' },
+        kidIn(c)
+          ? { who: 2, name: '📞 Тимоха', text: 'Это я. Я в твоём углу ночую. Они ломают дверь. Их трое. Я за матами лежу.', shot: 'close0' }
+          : { who: 2, name: '📞 Тётя Валя', text: 'Они твою дверь ломают! Я им в окно тазом — а толку!', shot: 'close0' },
+        { who: 0, text: 'Чёрт.', shot: 'close0' },
+      ],
+    }),
     opts: [
-      { id: 'yard', label: 'Пойти к ним во двор', no: (c, _a, f) => (partsLeft(c, f) < 1 ? 'сегодня уже поздно' : null), run: (c, a, f) => ({ lines: [], fight: streetFight(c, a, f, 'h2', tolyan(c, f), [
-        { who: null, text: 'Двор у химзавода. Лавочка, семечки, Толян с барсеткой', shot: 'wide', act: (s) => (s.scene!.dist = 2.2) },
-        { who: 1, text: 'Чё, пришёл за зеркалом?', shot: 'over1' },
-      ], 'Толян лежит у лавочки. Двор затих. Сёма «Хим» теперь знает тебя в лицо', 'Толян отбился. Вернулся ни с чем') }) },
-      { id: 'desant', label: 'Позвать «Десант»', no: (_c, a) => (did(a, 'd1') && !a.flags.desCold ? null : '«Десант» тебе не друг'), run: (_c, a) => {
-        a.flags.desHelp = 1;
-        return { lines: ['Батя с мужиками сходил к «Химикам» поговорить. Вернулся довольный: «Будет у вас честный бой. Один на один. Без шавок»'] };
+      { id: 'go', label: 'Выбежать на улицу', play: 'night', run: () => ({ lines: [] }) },
+      { id: 'home', label: '', hidden: true, run: (c, a, f) => {
+        const ft = streetFight(c, a, f, 'h2', tolyan(c, f), [
+          { who: null, text: kidIn(c) ? 'Дверь на одной петле. Тимоха с шваброй стоит перед коробкой кассет' : 'Дверь на одной петле. Коробка с кассетами ещё цела', shot: 'wide', act: (s) => (s.scene!.dist = 2.0) },
+          { who: 1, text: 'О, хозяин. А мы тут убираемся.', shot: 'over1' },
+        ], 'Толян вылетел вместе с дверью. Дом цел', 'Толян сильнее, но шум поднял весь двор, и они ушли. Дом цел');
+        return { lines: [], fight: { ...ft, tier: { ...ft.tier, map: home(c).id }, pre: { ...ft.pre!, map: home(c) }, after: (c2, f2, r) => {
+          a.flags.nightHome = 1;
+          a.flags.chemTax = 1;
+          const res = ft.after(c2, f2, r);
+          return { ...res, lines: [...res.lines, 'Рынок выгорел наполовину: −$10 со смены, пока «Химики» в районе. Баба Зина ничего не сказала. Лучше бы сказала'] };
+        } } };
       } },
-      { id: 'fix', label: 'Починить и терпеть ($80)', no: (c) => (c.money < 80 ? 'нужно $80' : null), run: (c, _a, f) => {
-        c.money -= 80;
-        addMood(f, -6);
-        return { lines: ['Новый мешок, новое зеркало. «Химики» решили, что ты испугался'] };
+      { id: 'market', label: '', hidden: true, run: (c, a, f) => {
+        a.flags.nightMarket = 1;
+        const lost = Math.min(c.money, 80);
+        c.money -= lost;
+        if (c.act1) c.act1.flags.marketFriend = 1;
+        f.fame += 2;
+        return { lines: [`Тушили до утра: вёдра, рассол, шампанское с третьего прилавка. Рынок этого не забудет: платит на $10 больше. Известность +2`, `${kidIn(c) ? 'А дома разгром. У Тимохи подбит глаз. «Ничего. Кассеты целые, я на них лежал»' : 'А дома разгром. Кассеты целы: их не заметили'}. Новый мешок и дверь −$${lost}`] };
+      } },
+      { id: 'desant', label: '', hidden: true, run: (_c, a, f) => {
+        a.flags.desHelp = 1;
+        addMood(f, 8);
+        return { lines: ['Батя тушил рынок в одном тапке, но успел. А к тебе Толян, увидев тельняшки, даже не вошёл. Целы и рынок, и дом. Батя: «Сёма хочет разговора — будет честный. Один на один»'] };
+      } },
+      { id: 'late', label: '', hidden: true, run: (c, a, f) => {
+        a.flags.chemTax = 1;
+        const lost = Math.min(c.money, 80);
+        c.money -= lost;
+        addMood(f, -12);
+        return { lines: [`Пока ты стоял с двумя трубками, всё кончилось. Рынок выгорел: −$10 со смены. Дома разгром: −$${lost}`] };
       } },
     ],
   },
@@ -903,7 +931,13 @@ const CARDS: Card[] = [
     when: (c, a) => !a.flags.chemOut && !did(a, 't1') && (a.flags.chemDay ? c.day >= a.flags.chemDay : c.day >= a.tourDay - 2),
     forced: true,
     text: () => 'У подъезда пацаны в чёрных спортивках. Впереди Сёма «Хим»: «Ничего личного. Шрам заказал тебя до турнира».',
-    opts: [{ id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: streetFight(c, a, f, 'k3', chem(c, f), [
+    opts: [{ id: 'run', label: 'Уходить дворами', play: 'yards', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (_c, _a, f) => {
+        addMood(f, 6);
+        return { lines: ['Дверь подъезда за спиной. Ни одного синяка перед турниром. Собака до утра гоняла «Химиков» по району'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (c, a, f) => BY.k3.opts.find((x) => x.id === 'fight')!.run(c, a, f) },
+      { id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: streetFight(c, a, f, 'k3', chem(c, f), [
       { who: null, text: a.flags.chemDay ? 'Вечер. Чёрные спортивки с полосками. За углом рычат «Кони»' : 'Вечер. Чёрные спортивки с полосками. За углом никого', shot: 'low', act: (s) => (s.scene!.dist = 2.2) },
       { who: 1, text: 'Ничего личного, подвальный. Заказ.', shot: 'over1' },
       { who: 0, text: 'Шрам сам не смог?', shot: 'over0' },
@@ -1067,7 +1101,7 @@ export function act2Card(c: Career) {
   return {
     id: card.id, title: card.title, who: card.who, text: card.text(c, a, f), forced: !!card.forced || waited(c, a.flags.lastCard),
     film: !!scene, watched: a.seen.includes(card.id),
-    opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null })).filter((o) => o.no !== 'не про тебя'),
+    opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null, play: o.play, hidden: o.hidden })).filter((o) => o.no !== 'не про тебя'),
   };
 }
 
@@ -1108,8 +1142,8 @@ export function act2Choose(c: Career, opt: string): { lines: string[]; fight?: A
   a.flags.lastCard = c.day;
   if (!r.fight && !a.done.includes(id) && !(id === 't1' && opt === 'fee')) a.done.push(id);
   if (id === 't1' && opt === 'fee') a.pending = 't1';
-  const mem = r.lines.length ? kidRemember(c, 2, id, opt) : null;
-  if (mem) r.lines.push(mem);
+  const mem = kidRemember(c, 2, id, opt);
+  if (mem && r.lines.length) r.lines.push(mem);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   // A fight: the next card waits for its result (act2FightDone).

@@ -61,7 +61,7 @@ function play(c: Career, days: number, log: string[], cards: number[]): void {
       }
       const o = opts[Math.floor(Math.random() * opts.length)];
       if (c.act3?.start && !['t6', 't7', 'l2', 'u3', 'end'].includes(card.id)) cards.push(c.day);
-      twice(c, card.id, o.id);
+      if (!card.play) twice(c, card.id, o.id);
       const r = actChoose(c, o.id);
       if (c.act3) log.push(`д${c.day - (c.act3.start || c.day) + 1} ${card.id}:${o.id} ${r.lines.join('; ')} [риск ${c.act3.risk}]`);
       fight(c, r, log);

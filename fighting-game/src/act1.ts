@@ -608,6 +608,9 @@ function fight20Gus(c: Career, a: Act1, f: CareerFighter): A1Fight {
 // ---------- Cards ----------
 
 interface Opt {
+  /** Starts a played scene (play.ts); its end picks a hidden option of this card. */
+  play?: string;
+  hidden?: boolean;
   id: string;
   label: string;
   no?: (c: Career, a: Act1, f: CareerFighter) => string | null;
@@ -1097,6 +1100,16 @@ const CARDS: Card[] = [
           return { lines: ['Прораб оказался крепким. Денег нет'] };
         }) };
       } },
+      { id: 'talk', label: 'Поговорить с ним в бытовке', play: 'foreman', run: () => ({ lines: [] }) },
+      { id: 'win', label: '', hidden: true, run: (c, a) => {
+        c.money += 135;
+        repUp(a);
+        return { lines: ['Толик отсчитал $135. Потом ещё и бригаде. Шубу, говорят, вернул'] };
+      } },
+      { id: 'lose', label: '', hidden: true, run: (c) => {
+        c.money += 40;
+        return { lines: ['Толик сунул $40: «Остальное в пятницу». Все знают, в какую'] };
+      } },
       { id: 'forget', label: 'Забыть', run: (_c, _a, f) => {
         addMood(f, -5);
         return { lines: ['Деньги пропали. Настроение хуже'] };
@@ -1384,7 +1397,9 @@ export interface Act1Card {
   watched: boolean;
   /** Cannot be put off: the screen is blocked until it is dealt with. */
   forced?: boolean;
-  opts: { id: string; label: string; no: string | null }[];
+  opts: { id: string; label: string; no: string | null; play?: string; hidden?: boolean }[];
+  /** A played scene: what the last step brought, the man's mood (of 5) or the slips, the clock. */
+  play?: { key: string; say?: string; mood?: number; slips?: number; time?: number; step: number; steps: number };
   /** The act's choices and what came of them (an act's last card). */
   sum?: string[];
 }
@@ -1411,7 +1426,7 @@ export function act1Card(c: Career): Act1Card | null {
   return {
     id: card.id, title: card.title, who: card.who, text: card.text(c, a, f),
     film: !!card.scene, watched: a.seen.includes(card.id), forced: !!card.forced || card.id === 's4h' || (!card.side && waited(c, a.flags.lastCard)),
-    opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null })),
+    opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null, play: o.play, hidden: o.hidden })),
   };
 }
 
@@ -1453,8 +1468,8 @@ export function act1Choose(c: Career, opt: string): { lines: string[]; fight?: A
   // A fight keeps the card's scene open until the fight is over (its result sets what's next).
   // The roof fight comes back every few nights: never marked done.
   if (!r.fight && !a.done.includes(id) && id !== 's7' && id !== 's7pay') a.done.push(id);
-  const mem = r.lines.length ? kidRemember(c, 1, id, opt) : null;
-  if (mem) r.lines.push(mem);
+  const mem = kidRemember(c, 1, id, opt);
+  if (mem && r.lines.length) r.lines.push(mem);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   // A fight: the next card waits for its result (act1FightDone).

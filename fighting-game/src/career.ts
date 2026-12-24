@@ -18,6 +18,7 @@ import { act2Day, type Act2 } from './act2';
 import { act3Day, type Act3 } from './act3';
 import type { KidNote } from './memory';
 import type { Own } from './own';
+import type { PlayState } from './play';
 import { cupDay, ladderLock, known, type Ladder } from './clubs';
 
 export type StatKey = 'bodySpeed' | 'strength' | 'mindSpeed' | 'skill' | 'evasion' | 'cardio';
@@ -194,6 +195,8 @@ export interface Career {
   kidLog?: KidNote[];
   /** Why ours fights and who waits for him (own.ts). */
   own?: Own;
+  /** A story scene being played out on the card (play.ts). */
+  play?: PlayState;
 }
 
 export type EvKind = 'night' | 'tour' | 'title';

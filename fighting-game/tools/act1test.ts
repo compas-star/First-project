@@ -2,7 +2,8 @@
 // which endings come out, and a sample log. run.sh act1test [runs]
 import { newCareer, nextDay, rating } from '../src/career';
 import { work, JOBS } from '../src/city';
-import { ensureAct1, act1Card, act1Choose, act1FightDone, act1Seen, act1Pay, act, act1Film } from '../src/act1';
+import { actCard as act1Card, actChoose as act1Choose } from '../src/acts';
+import { ensureAct1, act1FightDone, act1Seen, act1Pay, act, act1Film } from '../src/act1';
 const RUNS = Number(process.argv[2] ?? 200);
 const ends: Record<string, number> = {};
 let sample: string[] = [];

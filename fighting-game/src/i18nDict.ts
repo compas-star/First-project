@@ -3452,5 +3452,6 @@ export const DICT: Record<string, string> = {
  "Из-под земли: победы в «Подземке» {1}/2": "Up from underground: wins in the Underground {1}/2",
  "Сделай себе имя: победы на Городском ринге {1}/{2} · бой по пятницам": "Make a name for yourself: wins at the City Ring {1}/{2} · fights on Fridays",
  "Пояс 89-го": "The belt of '89",
- "{1} · финал": "{1} · final"
+ "{1} · финал": "{1} · final",
+ "понял, туда и бью": "got it, going there"
 };

@@ -1,3 +1,4 @@
+import { applyRest, looks, RESTS, rivalRest, shape, spotRight, SPOTS, weakSpot, type RestId, type Spot } from './rest';
 import { heeding, hearChance, shout, SHOUT_PAUSE, SHOUTS, shoutsOf, timely, type ShoutId } from './corner';
 import { isDev, toggleDev, VERSION } from './dev';
 import { firstOpponent, firstSetup, firstTick, lesson, lessonText } from './first';
@@ -435,6 +436,8 @@ function setCareerDock(on: boolean): void {
 
 /** Our man is in the fight, so the player stands in his corner. */
 let inCorner = false;
+/** Him, as the career knows him. */
+let careerMan: import('./career').CareerFighter | null = null;
 let cornerSaid = '';
 let cornerSaidUntil = 0;
 let cornerFor: Sim | null = null;
@@ -456,7 +459,7 @@ function buildCorner(): void {
 }
 
 function updateCorner(now: number): void {
-  const on = inCorner && (!!careerFight || first === 'fight') && !cutState && !sim.winner && !sim.draw;
+  const on = inCorner && (!!careerFight || first === 'fight') && !cutState && !sim.winner && !sim.draw && !sim.betweenRounds;
   $('corner').hidden = !on;
   if (!on) return;
   if (cornerFor !== sim) buildCorner();
@@ -811,19 +814,70 @@ function cardsHtml(): string {
   return rows.join('') + `<div>Итого: <b>${ta}–${tb}</b></div>`;
 }
 
+/** Our man's corner between rounds: the player picks what to do for him (rest.ts). */
+const restOn = () => inCorner && !!careerFight;
+/** Николаич stands in our corner and sees the weak spot exactly. */
+const seer = () => !!career.c.act2?.flags.mentor && !career.c.act3?.flags.nikGone;
+const cutman = () => !!career.c.act3?.flags.cutman && !career.c.act3.flags.kidGone;
+
 function showRound(): void {
   const [a, b] = sim.fighters;
   $('roundTitle').textContent = `Конец раунда ${sim.round} из ${sim.rules.rounds}`;
+  $('restPick').hidden = !restOn();
+  $('roundGo').hidden = restOn();
+  $('round').hidden = false;
+  if (restOn()) {
+    const s = shape(a);
+    const bar = (name: string, v: number) => `<div class="rest-bar"><span>${name}</span><div><i style="width:${Math.round(v * 100)}%;background:${v > 0.6 ? '#57d977' : v > 0.35 ? '#ffd23f' : '#ff5a4a'}"></i></div></div>`;
+    const seen = looks(b);
+    $('roundStats').innerHTML = `<div>Итого: <b>${sim.score().join('–')}</b></div><div><b>${a.p.name}</b></div>` + bar('Дыхание', 1 - s.wind) + bar('Голова', 1 - s.head) + bar('Корпус', 1 - s.body) + bar('Ноги', 1 - s.legs) +
+      `<div><b>${b.p.name}</b></div><div>${seen.length ? seen.join(', ') : 'по виду цел'}</div>`;
+    restMenu(false);
+    return;
+  }
   const st = (f: typeof a) =>
     `${f.p.name}: ${stateWord(f).text}, дыхание ${Math.round(Math.max(0, f.stamina) * 100)}%, усталость ${Math.round(f.wear * 100)}%`;
   $('roundStats').innerHTML = cardsHtml() + `<div>${st(a)}</div><div>${st(b)}</div><div>Угол работает: дыхание и голова частично восстановятся.</div>`;
-  $('round').hidden = false;
 }
 
-function startNextRound(): void {
+/** The four choices, or (tip) where to hit. */
+function restMenu(spots: boolean): void {
+  const b = (attr: string, name: string, desc = '') => `<button type="button" ${attr}><span>${name}</span>${desc ? `<small>${desc}</small>` : ''}</button>`;
+  if (!spots) {
+    $('restPick').innerHTML = (Object.keys(RESTS) as RestId[]).map((id) => b(`data-rest="${id}"`, RESTS[id].name, id === 'ice' && cutman() ? 'Тимоха — катмен, вылечит лучше. Сил чуть меньше' : RESTS[id].desc)).join('');
+    return;
+  }
+  const w = seer() ? weakSpot(sim.fighters[1]) : null;
+  const tip = seer() ? `<p>${w ? { head: 'Николаич: «В голову. Он уже не держит»', body: 'Николаич: «По корпусу. Он дышать не может»', legs: 'Николаич: «По ногам. Он еле стоит»' }[w] : 'Николаич: «Целый он. Не гадай»'}</p>` : '';
+  $('restPick').innerHTML = tip + (Object.keys(SPOTS) as Spot[]).map((id) => b(`data-spot="${id}"`, SPOTS[id].name)).join('') + b('data-back', '← Назад');
+}
+
+$('restPick').addEventListener('click', (ev) => {
+  const t = (ev.target as HTMLElement).closest<HTMLElement>('button');
+  if (!t || !sim.betweenRounds || !restOn()) return;
+  if (t.dataset.back !== undefined) restMenu(false);
+  else if (t.dataset.rest === 'tip') restMenu(true);
+  else if (t.dataset.spot) startNextRound('tip', t.dataset.spot as Spot);
+  else if (t.dataset.rest) startNextRound(t.dataset.rest as RestId);
+});
+
+function startNextRound(id: RestId | null = null, spot?: Spot): void {
   $('round').hidden = true;
   roundShownAt = -1;
+  if (!restOn()) return sim.nextRound();
+  // Judged as they stand at the bell, before the minute's rest.
+  const [f, e] = sim.fighters;
+  const right = !!spot && spotRight(e, spot);
+  const his = rivalRest(sim, e);
+  const hisRight = !!his.spot && spotRight(f, his.spot);
   sim.nextRound();
+  applyRest(sim, f, id, spot, right, { cutman: cutman(), traits: careerMan?.traits });
+  applyRest(sim, e, his.id, his.spot, hisRight);
+  if (id) {
+    if (cornerFor !== sim) buildCorner();
+    cornerSaid = id === 'tip' ? (right ? 'Подсказка верная: туда ему и больно' : 'Мимо: там у соперника всё цело') : `${f.p.name}: ${RESTS[id].said}`;
+    cornerSaidUntil = performance.now() + 5000;
+  }
 }
 
 function showDraw(): void {
@@ -894,7 +948,7 @@ function frame(now: number): void {
     if (roundShownAt < 0) {
       roundShownAt = now;
       showRound();
-    } else if (now - roundShownAt > 6000 && !paused) startNextRound();
+    } else if (now - roundShownAt > 6000 && !paused && !restOn()) startNextRound();
   }
   if (sim.draw && koShownAt < 0 && !covered) {
     koShownAt = now;
@@ -1228,7 +1282,7 @@ $('btnSpeed').addEventListener('click', () => {
   speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
   $('btnSpeed').textContent = `×${speed}`;
 });
-$('roundGo').addEventListener('click', startNextRound);
+$('roundGo').addEventListener('click', () => startNextRound());
 $('btnSetup').addEventListener('click', openSheet);
 $('btnClose').addEventListener('click', () => ($('sheet').hidden = true));
 $('btnFight').addEventListener('click', () => {
@@ -1276,6 +1330,7 @@ const hooks: CareerHooks = {
     careerFight = { done, belt: opts?.title && opts.cls ? opts.cls : undefined };
     setCareerDock(true);
     inCorner = career.c.roster.includes(me);
+    careerMan = me;
     // Sworn enemies come at each other harder.
     const grudge = relOf(career.c, me, opp) <= -50;
     const mine = toParams(me, 0, grudge);

@@ -34,7 +34,7 @@ export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1
   return r;
 }
 
-export function actFightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec } {
+export function actFightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec; robbed?: boolean } {
   return act3Active(c) ? act3FightDone(c, f, fight, r) : act2Active(c) ? act2FightDone(c, f, fight, r) : act1FightDone(c, f, fight, r);
 }
 

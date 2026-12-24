@@ -10,7 +10,7 @@ import {
 } from './career';
 import { addMood } from './life';
 import type { MapId } from './maps';
-import { WCLASSES } from './career';
+import { WCLASSES, signedUp } from './career';
 
 export interface StoryState {
   done: string[];
@@ -74,7 +74,13 @@ export function story(c: Career): StoryState {
   return c.story;
 }
 
-export const main = (c: Career) => c.roster.find((x) => x.id === c.pick) ?? c.roster[0];
+/** Our man in the story: the picked one, but never Тимоха (he has his own part in it: picked,
+ * he used to talk to himself in the scenes). */
+export function main(c: Career): CareerFighter {
+  const f = c.roster.find((x) => x.id === c.pick) ?? c.roster[0];
+  if (!f?.name.includes('Тимоха')) return f;
+  return c.roster.filter((x) => x !== f).sort((x, y) => rating(y) - rating(x))[0] ?? f;
+}
 /** The makeFighter level that gives about his rating (rating ≈ 17 + 67 × level). */
 export const levelOf = (f: CareerFighter) => clamp((rating(f) - 17) / 67, 0, 1);
 const since = (c: Career, s: StoryState, id: string) => (s.at[id] === undefined ? -1 : c.day - s.at[id]);
@@ -289,7 +295,7 @@ const CHAPTERS: Chapter[] = [
   {
     id: 'fix1', line: 'fix', title: 'Предложение', who: 'Лис',
     when: (c, _s, f) => known(c) && c.day >= 12 && f.fame >= 8 && c.events.some((e) => e.f === f.id && !e.done && e.day > c.day),
-    text: (_c, _s, f) => `Вечером звонит вкрадчивый голос: «Меня зовут Лис. На следующем бою ${short(f)} ляжет. Тихо, красиво. Тысяча двести наличными. Подумай.»`,
+    text: (c, _s, f) => `Вечером звонит вкрадчивый голос: «${c.act2?.done.includes('s5') ? 'Это снова Лис, не вешай трубку. Старое забыли.' : 'Меня зовут Лис.'} На следующем бою ${short(f)} ляжет. Тихо, красиво. Тысяча двести наличными. Подумай.»`,
     opts: [
       { id: 'yes', label: 'Согласиться ($1200)', run: (_c, s) => {
         s.flags.fix = 1;
@@ -399,7 +405,7 @@ const CHAPTERS: Chapter[] = [
     when: (c) => c.day >= 7,
     text: (_c, _s, f) => `В зал заходит Шрам, хозяин «Железного кулака» — лучшего зала района. «Продай мне своего бойца — ${short(f)}. Дам вдвое больше, чем он стоит. Всё равно у тебя он сгниёт в этом подвале.»`,
     opts: [
-      { id: 'sell', label: (() => 'Продать (×2 цены)')(), no: (c) => (c.roster.length < 2 ? 'он у тебя один' : null), run: (c, _s, f) => {
+      { id: 'sell', label: (() => 'Продать (×2 цены)')(), no: (c, f) => (c.roster.length < 2 ? 'он у тебя один' : signedUp(c, f) ? 'он записан в турнир' : null), run: (c, _s, f) => {
         const price = value(f) * 2;
         c.money += price;
         c.roster = c.roster.filter((x) => x !== f);

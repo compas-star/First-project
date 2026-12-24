@@ -1,6 +1,6 @@
 // Act 1 of the main story: «Подвал» (screenplay in the doc «Сценарий. Акт 1», edited by the
 // user). The fighter gets Михалыч's basement and a debt of $1500 to the collector Гусь, due
-// in 20 days. Scenes open by the act's day; each is a card on the career home, most with a
+// in 30 days (card ids still say d20 from when it was 20). Scenes open by the act's day; each is a card on the career home, most with a
 // scene played on the engine first (storyCut), then the manager's choice. Three endings:
 // the basement is ours, lost, or sold to Шрам.
 import {
@@ -12,7 +12,7 @@ import { addMood } from './life';
 import { story, main, heavy, npc, place, levelOf } from './story';
 import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
-import { partsLeft, fightToll } from './city';
+import { partsLeft, fightToll, DOW } from './city';
 import { ladder, cup } from './clubs';
 import type { SceneSpec, SceneLine } from './cutscenes';
 import type { FighterParams } from './config';
@@ -44,7 +44,7 @@ const ROOF_PAY = 120;
 export const SCENE_GAP = 2;
 
 export const act = (c: Career): Act1 | null => c.act1 ?? null;
-/** The act's own day number (1..20). */
+/** The act's own day number (1..30). */
 export const actDay = (c: Career, a: Act1) => c.day - a.start + 1;
 const did = (a: Act1, id: string) => a.done.includes(id);
 
@@ -139,6 +139,7 @@ function scene1(c: Career, f: CareerFighter): SceneSpec {
       { who: null, text: 'На тумбе пузатый телевизор и видик. На кассете: «Новому хозяину. Михалыч»', shot: 'tv', act: tvOn },
       { who: 'tv', text: 'Раз ты это смотришь — меня уже нет, а подвал твой. Не радуйся.', shot: 'tv' },
       { who: 'tv', text: 'Здесь течёт крыша, мешок держится на честном слове, и есть один долг. Полторы тысячи. Придёт человек по кличке Гусь.', shot: 'tv' },
+      { who: 'tv', text: 'Ты у меня не самый сильный. И не самый быстрый. Но ты единственный, кто после тренировки мыл за собой пол.', shot: 'tv' },
       { who: 'tv', text: 'И ещё. Если придёт человек со шрамом через бровь и предложит денег — не бери. Всё. Руки вверх, голова вниз.', shot: 'close0' },
       { who: 0, text: 'Ну что, старик. Посмотрим.', shot: 'wide', act: (s) => s.gesture(s.fighters[0], 'nod', 1) },
     ],
@@ -150,9 +151,11 @@ function scene2(c: Career, f: CareerFighter): SceneSpec {
   return {
     map: B, a: P(f, 0), b: P(g, 1), dist: 3.4, extra: { p: P(kirpich(c, f), 1) }, names: { extra: 'Кирпич' },
     lines: [
-      { who: null, text: 'День 2. По лестнице в подвал спускаются гости', shot: 'wide', act: (s) => (s.scene!.dist = 1.7) },
+      { who: null, text: 'Вечер. По лестнице в подвал спускаются гости', shot: 'wide', act: (s) => (s.scene!.dist = 1.7) },
       { who: 1, text: 'Добрый вечер. Соболезную. Прекрасный был человек. Платил плохо.', shot: 'group' },
       { who: 1, text: 'Тысяча пятьсот. До тридцатого числа. Не будет денег — будет новый хозяин. Я даже знаю, кто.', shot: 'group' },
+      { who: 0, text: 'Михалыч никогда не брал в долг.', shot: 'over0' },
+      { who: 1, text: 'Все так говорят про покойников. А расписка — вот она. Подпись, дата, печать прачечной.', shot: 'over1' },
       { who: 2, text: 'Хе.', shot: 'group', dur: 1.6 },
       { who: null, text: 'Что ответить Гусю?', shot: 'close0', dur: 2.2 },
     ],
@@ -171,13 +174,28 @@ function scene3(c: Career, f: CareerFighter): SceneSpec {
 }
 
 function scene4(c: Career, f: CareerFighter): SceneSpec {
+  const plan = act(c)?.plan;
   return {
     map: MAP_BY_ID.alley, a: P(f, 0), b: P(kirpich(c, f), 1), dist: 3,
     lines: [
-      { who: null, text: 'Пятница. За баром «Подкова»', shot: 'low', act: (s) => (s.scene!.dist = 2.2) },
+      { who: null, text: `${DOW(c.day) === 4 ? 'Пятница' : 'Вечер'}. За баром «Подкова». Мокрый асфальт`, shot: 'low', act: (s) => (s.scene!.dist = 2.2) },
+      { who: 1, text: plan === 'sport' ? 'Ты сам просил — по-спортивному.' : plan === 'bold' ? 'Гусь просил передать. Процент за дерзость.' : 'Гусь просил напомнить. Чтоб не забывал про понедельники.', shot: 'over1' },
       { who: 1, text: 'Гусь сказал — не убивать.', shot: 'over1' },
       { who: 1, text: 'Сильно.', shot: 'close1', dur: 1.8, act: (s) => s.gesture(s.fighters[1], 'shake', 1) },
       { who: 0, text: 'Тогда не тяни.', shot: 'over0' },
+    ],
+  };
+}
+
+/** He did not come to the alley: the alley comes to him. */
+function sceneKnock(c: Career, f: CareerFighter): SceneSpec {
+  return {
+    map: B, a: P(f, 0), b: P(kirpich(c, f), 1), dist: 3.2,
+    lines: [
+      { who: null, text: 'Шесть утра. Дверь дрожит от ударов', shot: 'wide', act: (s) => (s.scene!.dist = 2.0) },
+      { who: 1, text: 'Я вчера два часа под дождём стоял.', shot: 'over1' },
+      { who: 0, text: 'Мог бы зонт взять.', shot: 'over0' },
+      { who: 1, text: 'Мне Гусь зонт не выдаёт.', shot: 'close1' },
     ],
   };
 }
@@ -192,6 +210,8 @@ function scene4down(c: Career, f: CareerFighter): SceneSpec {
     lines: [
       { who: null, text: 'Кирпич лежит. Дождь', shot: 'top' },
       { who: 1, text: 'Хорошо бьёшь. Меня так с армии не клали.', shot: 'low' },
+      { who: 0, text: 'Зачем тебе это? Бить людей за чужие долги.', shot: 'close0' },
+      { who: 1, text: 'А что я ещё умею?', shot: 'low' },
     ],
   };
 }
@@ -205,7 +225,8 @@ function scene5(c: Career, f: CareerFighter): SceneSpec {
       { who: 1, text: 'Я закрою твой долг Гусю. Весь. И сверху две тысячи тебе. А ты отдашь мне ключи.', shot: 'over1' },
       { who: 0, text: 'Зачем тебе подвал? У тебя целый зал.', shot: 'over0' },
       { who: null, text: 'Шрам молча оборачивается к стене. Там висит старый тёмный пояс', shot: 'close1' },
-      { who: 1, text: 'Ностальгия. Думай до тридцатого.', shot: 'close1' },
+      { who: 1, text: 'В восемьдесят шестом я подметал тут пол. Потом понял: пол можно купить.', shot: 'over1' },
+      { who: 1, text: 'Ностальгия. Думай.', shot: 'close1' },
     ],
   };
 }
@@ -216,7 +237,10 @@ function scene6(c: Career, f: CareerFighter): SceneSpec {
     lines: [
       { who: null, text: 'Утро. У окна кто-то повторяет удары в воздух', shot: 'wide' },
       { who: 0, text: 'Ты кто?', shot: 'over0' },
+      { who: null, text: 'Пацан вздрагивает и чуть не падает с ящика', shot: 'close1' },
       { who: 1, text: 'Тимоха. Я тут неделю стою. Возьмите меня, а? Денег нет, но я всё буду делать. Полы мыть.', shot: 'over1' },
+      { who: 0, text: 'А мать что говорит?', shot: 'over0' },
+      { who: 1, text: 'Мама болеет. Она думает, я на шахматах.', shot: 'over1' },
       { who: 1, text: 'И я знаю, где ночью на крышах дерутся за деньги. Вам же нужны деньги?', shot: 'close1' },
     ],
   };
@@ -236,7 +260,11 @@ function scene8(c: Career, f: CareerFighter, a: Act1): SceneSpec {
         { who: null, text: 'Бар «Подкова». Гусь пьёт чай за дальним столом', shot: 'wide', act: (s) => (s.scene!.dist = 1.9) },
         { who: 1, text: `Тридцатое через ${Math.max(1, a.start + 29 - c.day)} дн. А у вас, сколько я знаю, не хватает $${a.debt}.`, shot: 'group' },
         { who: 1, text: 'Я человек вежливый. Предупреждаю один раз. Тридцатого я приду не один.', shot: 'group' },
-        { who: 2, text: 'Хе.', shot: 'group', dur: 1.6 },
+        a.flags.kirpichRespect
+          ? { who: 2, text: 'Гусь… может, не надо?', shot: 'group' }
+          : { who: 2, text: 'Хе.', shot: 'group', dur: 1.6 },
+        ...(a.flags.kirpichRespect ? [{ who: 1 as const, text: 'Ты на кого работаешь, Кирпич?', shot: 'over1' as const }] : []),
+        ...(a.flags.taunt ? [{ who: 1 as const, text: 'И да. Мне передали: «следующий — он». Я запомнил.', shot: 'close1' as const }] : []),
       ];
   return { map: MAP_BY_ID.bar, a: P(f, 0), b: P(g, 1), dist: 3, extra: { p: P(kirpich(c, f), 1), side: 0.8 }, names: { extra: 'Кирпич' }, lines };
 }
@@ -246,6 +274,7 @@ function sceneGusDown(c: Career, f: CareerFighter, a: Act1, map = MAP_BY_ID.bar)
     { who: null, text: 'Гусь сидит на полу, вытирает рот', shot: 'top' },
     { who: 1, text: 'Квиты. И вот что, парень. Не Михалыч был должен. Долг купил Шрам. За старика. Чтобы подвал достался ему.', shot: 'low' },
   ];
+  if (a.flags.scarEnemy) lines.push({ who: null, text: 'За окном заводится чёрная машина и уезжает. Шрам всё видел', shot: 'wide' });
   if (a.plan === 'bold') lines.push({ who: 1, text: 'Ты мне сразу понравился. Если Шрам полезет ещё — позвони.', shot: 'over1' });
   return {
     map, a: P(f, 0), b: P(gus(c, f), 1), dist: 1.5,
@@ -351,11 +380,13 @@ const kirpichOut = (a: Act1) => !!(a.flags.kirpichRespect || a.flags.bkJoin || a
 
 function scene20(c: Career, f: CareerFighter, a: Act1): SceneSpec {
   const lines: SceneLine[] = [
-    { who: null, text: 'Тридцатое. Полночь. Дверь подвала вылетает с одного удара', shot: 'low', act: (s) => (s.scene!.dist = 2.0) },
+    { who: null, text: 'Тридцатое. Полночь. Дождь. Дверь подвала вылетает с одного удара', shot: 'low', act: (s) => (s.scene!.dist = 2.0) },
     { who: 1, text: 'Тридцатое число. Я пунктуальный человек.', shot: 'group' },
     { who: 1, text: `Не хватает $${a.debt}. Ключи на стол — или по-плохому.`, shot: 'group' },
+    ...(a.flags.scarEnemy ? [{ who: null, text: 'За разбитой дверью — чёрная машина. На заднем сиденье Шрам. Ждёт свои ключи', shot: 'low' as const }] : []),
     { who: 0, text: 'Это дом Михалыча. Не отдам.', shot: 'close0' },
   ];
+  if (c.roster.some((x) => x.name.includes('Тимоха'))) lines.push({ who: 2, name: 'Тимоха', text: 'Я… я с тобой! У меня швабра!', shot: 'close0' });
   if (a.flags.bkJoin || a.flags.bkRespect)
     lines.push(
       { who: null, text: 'С улицы — рёв моторов. В проёме Шатун и «Железные кони»', shot: 'wide' },
@@ -387,12 +418,24 @@ function scene20b(c: Career, f: CareerFighter): SceneSpec {
 }
 
 export function endingScene(c: Career, f: CareerFighter, e: Ending): SceneSpec {
+  const a = act(c);
+  const last = !!a && actDay(c, a) >= 30;
   if (e === 'ours')
     return {
       map: B, a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true], names: { tv: 'Михалыч' },
       lines: [
-        { who: null, text: 'Тридцатое. Третья кассета: «Если подвал выстоял»', shot: 'orbit0', act: tvOn },
-        { who: 'tv', text: 'Ну вот. А я в тебя верил. Теперь слушай: пояс на стене — не для красоты. Забери настоящий.', shot: 'tv' },
+        // Paid up without a fight: Гусь still tells whose debt it was.
+        ...(a && !a.flags.scarTruth
+          ? [
+              { who: 2 as const, name: 'Гусь', text: 'Расписка ваша, рвите. Только сначала гляньте на подпись.', shot: 'close0' as const },
+              { who: null, text: 'Долг был не Михалыча. Его купил Шрам — чтобы подвал достался ему', shot: 'close0' as const },
+              { who: 2 as const, name: 'Гусь', text: 'Я вам этого не говорил. Всего доброго.', shot: 'wide' as const },
+            ]
+          : []),
+        { who: null, text: `${last ? 'Тридцатое' : 'Долг закрыт раньше срока'}. За телевизором — ещё одна кассета: «Если подвал выстоял»`, shot: 'orbit0', act: tvOn },
+        { who: 'tv', text: 'Ну вот. А я в тебя верил.', shot: 'tv' },
+        { who: 'tv', text: 'Теперь слушай. Подвал — это не стены. Это кто в него спускается. Не закрывай дверь.', shot: 'tv' },
+        { who: 'tv', text: 'И пояс на стене — не для красоты. Забери такой же. Свой.', shot: 'tv' },
         { who: null, text: 'Акт 1 пройден. Подвал ваш', shot: 'orbit0' },
       ],
     };
@@ -401,8 +444,11 @@ export function endingScene(c: Career, f: CareerFighter, e: Ending): SceneSpec {
       map: MAP_BY_ID.alley, a: P(f, 0), b: P(scar(c, f), 1), dist: 2.2,
       lines: [
         { who: null, text: 'Утро. У двери подвала меняют замок. Шрам смотрит', shot: 'wide' },
-        { who: 1, text: 'Не переживай. Я повешу пояс старика на видное место.', shot: 'over1' },
-        { who: 0, text: 'Я его заберу.', shot: 'close0' },
+        { who: 1, text: 'Гусь старался. А долг, между прочим, купил я. Ещё весной.', shot: 'over1' },
+        { who: 0, text: 'Зачем?', shot: 'over0' },
+        { who: 1, text: 'Чтобы старик хоть раз остался должен мне. Не переживай. Пояс его я повешу на видное место.', shot: 'close1' },
+        { who: 0, text: 'Я его заберу. И подвал тоже.', shot: 'close0' },
+        { who: null, text: 'На тротуаре — мешок, видик и коробка кассет. Всё, что осталось', shot: 'low' },
       ],
     };
   return {
@@ -410,6 +456,8 @@ export function endingScene(c: Career, f: CareerFighter, e: Ending): SceneSpec {
     lines: [
       { who: null, text: 'Шрам снимает пояс Михалыча со стены', shot: 'wide' },
       { who: 1, text: 'Умный выбор. Старик бы не понял. А ты понял.', shot: 'over1' },
+      { who: 1, text: 'Телевизор можешь забрать. И кассеты. Мне они ни к чему.', shot: 'over1' },
+      { who: null, text: 'Он задерживает руку на поясе чуть дольше, чем надо', shot: 'close1' },
       { who: null, text: `${short(f)} смотрит в пол`, shot: 'close0' },
     ],
   };
@@ -423,13 +471,15 @@ export interface A1Fight {
   /** He has watched ours' tapes: his memory of ours is everyone's (tapes.ts). */
   tapes?: boolean;
   opp: CareerFighter;
+  /** What the story gives ours for this fight (a cutman in the corner...). */
+  boost?: (p: FighterParams) => void;
   /** Who fights for us (default: the picked fighter). */
   who?: CareerFighter;
   tier: Tier;
   title: string;
   pre?: SceneSpec;
   /** Result lines, and a scene to play after it if any. */
-  after(c: Career, f: CareerFighter, r: FightResult): { lines: string[]; scene?: SceneSpec };
+  after(c: Career, f: CareerFighter, r: FightResult): { lines: string[]; scene?: SceneSpec; /** The judges took a won fight away. */ robbed?: boolean };
 }
 
 function kirpichFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
@@ -442,6 +492,7 @@ function kirpichFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
       if (r.won) {
         a.debt = Math.max(0, a.debt - 500);
         repUp(a);
+        a.flags.kirpichDown = 1;
         a.pending = 's4b';
         f2.fame += 2;
         return { lines: [`Кирпич на земле. Гусь списывает $500: долг $${a.debt}`], scene: scene4down(c2, f2) };
@@ -454,6 +505,8 @@ function kirpichFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
   };
 }
 
+const ROOF_TALK = ['Прыгать не будем. Просто подерёмся.', 'Я тут живу, этажом ниже. Мама просила потише.', 'Ты тот самый, из подвала? На крыше воздух другой.', 'Проигравший спускается пешком. Лифт для победителя.'];
+
 function roofFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
   const opp = makeFighter(Math.max(0.02, levelOf(f) + (Math.random() - 0.5) * 0.06), 0.5, classOf(f));
   const first = !a.flags.roofs;
@@ -464,7 +517,12 @@ function roofFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
       map: MAP_BY_ID.roof, a: P(f, 0), b: P(opp, 1), dist: 3, names: { extra: 'Тимоха' },
       lines: [
         { who: null, text: 'Ночь. Крыша над районом, вокруг толпа с телефонами', shot: 'wide', act: (s) => (s.scene!.dist = 2.4) },
-        ...(first ? [{ who: 2 as const, text: 'Только не смотри вниз.', shot: 'close0' as const }] : []),
+        ...(first && c.roster.some((x) => x.name.includes('Тимоха'))
+          ? [
+              { who: 2 as const, name: 'Тимоха', text: 'Только не смотри вниз.', shot: 'close0' as const },
+              { who: 0 as const, text: 'Теперь посмотрел.', shot: 'close0' as const },
+            ]
+          : [{ who: 1 as const, text: ROOF_TALK[(a.flags.roofs ?? 0) % ROOF_TALK.length], shot: 'over1' as const }]),
       ],
     },
     after: (c2, f2, r) => {
@@ -482,35 +540,26 @@ function roofFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
   };
 }
 
-function gusFight(c: Career, a: Act1, f: CareerFighter, friendly: boolean): A1Fight {
+/** The debt is paid: Гусь asks for a bout for the soul of it. */
+function gusFight(c: Career, a: Act1, f: CareerFighter): A1Fight {
   const g = gus(c, f);
-  const respect = !!a.flags.kirpichRespect;
   const pre: SceneSpec = {
     map: MAP_BY_ID.bar, a: P(f, 0), b: P(g, 1), dist: 2.4, extra: { p: P(kirpich(c, f), 1), side: 0.8 }, names: { extra: 'Кирпич' },
-    lines: respect
-      ? [{ who: 2, text: 'Я не лезу. Честно так честно.', shot: 'group' }]
-      : [{ who: 2, text: 'Хе. Гусь, я рядом.', shot: 'group' }],
+    lines: [
+      { who: null, text: 'Столы сдвинуты к стенам. Гусь аккуратно вешает кожанку на стул', shot: 'wide' },
+      { who: 1, text: 'Двадцать лет не выходил. Не жалейте меня.', shot: 'over1' },
+      a.flags.kirpichRespect ? { who: 2, text: 'Я не лезу. Честно так честно.', shot: 'group' } : { who: 2, text: 'Хе. Гусь, я рядом.', shot: 'group' },
+    ],
   };
   return {
-    opp: g, tier: { ...place('bar', 0), name: 'Бар' }, title: `${friendly ? 'Для души' : 'За долг'}: ${short(f)} против Гуся`, pre,
+    opp: g, tier: { ...place('bar', 0), name: 'Бар' }, title: `Для души: ${short(f)} против Гуся`, pre,
     after: (c2, f2, r) => {
-      a.done.push(friendly ? 's8f' : 's8fight');
-      if (friendly) {
-        if (r.won) {
-          a.flags.gusAlly = 1;
-          f2.fame += 3;
-        }
-        return finish(c2, a, 'ours', r.won ? ['Гусь жмёт руку: «Звони, если что». Известность +3'] : ['Гусь доволен: «Рука ещё помнит»']);
-      }
+      a.done.push('s8f');
       if (r.won) {
-        a.debt = 0;
-        f2.fame += 5;
-        if (a.plan === 'bold') a.flags.gusAlly = 1;
-        a.flags.scarTruth = 1;
-        const res = finish(c2, a, 'ours', ['Гусь на полу. Долг списан, известность +5']);
-        return { lines: res.lines, scene: sceneGusDown(c2, f2, a) };
+        a.flags.gusAlly = 1;
+        f2.fame += 3;
       }
-      return finish(c2, a, 'lost', ['Гусь оказался сильнее. Ключи на стол']);
+      return finish(c2, a, 'ours', r.won ? ['Гусь жмёт руку: «Звони, если что». Известность +3'] : ['Гусь доволен: «Рука ещё помнит»']);
     },
   };
 }
@@ -631,8 +680,9 @@ const CARDS: Card[] = [
       { id: 'sport', label: '«Давай решим по-спортивному»', run: (c, a) => {
         a.plan = 'sport';
         a.flags.gusView = 2;
-        a.kirpichDay = a.start + 6;
-        return { lines: ['Гусь оглядывается: «Кирпич, слышал? В пятницу, в подворотне». Бой с Кирпичом — на 7-й день'] };
+        // The next Friday that leaves at least three days to get ready.
+        a.kirpichDay = c.day + 3 + ((4 - DOW(c.day + 3) + 7) % 7);
+        return { lines: [`Гусь оглядывается: «Кирпич, слышал? В пятницу, в подворотне». Бой с Кирпичом — через ${a.kirpichDay - c.day} дн.`] };
       } },
     ],
   },
@@ -649,8 +699,9 @@ const CARDS: Card[] = [
         { who: 0, text: 'Тысяча… И уважение района.', shot: 'close0' },
       ],
     }),
-    opts: [{ id: 'ok', label: 'Запомнить', run: (c) => {
+    opts: [{ id: 'ok', label: 'Запомнить', run: (c, a) => {
       ladder(c).open = true;
+      a.flags.cupTold = 1;
       const cp = cup(c);
       return { lines: [`Кубок «Подковы» открыт: записаться можно в городе, «Арена» → Кубок. Первый вечер — ${dayName(cp.day)}. Выиграть его — путь в район`] };
     } }],
@@ -668,7 +719,7 @@ const CARDS: Card[] = [
   {
     id: 's4', title: 'Подворотня', who: 'Кирпич',
     when: (c, a) => c.day >= a.kirpichDay,
-    text: (_c, a) => `Кирпич ждёт за баром «Подкова». Бой без раундов, до конца. Победа спишет $500 долга${a.plan === 'sport' ? ' — так договорились с Гусем' : ''}.`,
+    text: (_c, a) => `Кирпич ждёт за баром «Подкова». Бой без раундов, до конца. Победа спишет $500 долга${a.plan === 'sport' ? ' — так договорились с Гусем' : ''}.${a.plan === 'sport' ? '' : a.plan === 'bold' ? ' Гусь прислал его «за дерзость».' : ' Гусь прислал его «напомнить о сроках».'}`,
     opts: [
       { id: 'go', label: 'Идти', no: (c, _a, f) => (f.busyUntil > c.day ? `${short(f)} ещё не готов` : partsLeft(c, f) < 1 ? 'сегодня уже поздно — завтра' : null), run: (c, a, f) => ({ lines: [], fight: kirpichFight(c, a, f) }) },
       { id: 'skip', label: 'Не идти', run: (c, a) => {
@@ -684,7 +735,7 @@ const CARDS: Card[] = [
     forced: true,
     when: (c, a) => !!a.flags.kirpichHome && c.day >= a.kirpichDay,
     text: () => 'Утро. В дверь колотят. На пороге Кирпич: «Не пришёл в подворотню — подворотня пришла к тебе». Драться придётся прямо в подвале.',
-    opts: [{ id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: { ...kirpichFight(c, a, f), tier: place('basement', 0), title: `Подвал: ${short(f)} против Кирпича`, pre: undefined } }) }],
+    opts: [{ id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: { ...kirpichFight(c, a, f), tier: place('basement', 0), title: `Подвал: ${short(f)} против Кирпича`, pre: sceneKnock(c, f) } }) }],
   },
   {
     id: 's4b', title: 'Кирпич на земле', who: 'Кирпич',
@@ -713,7 +764,7 @@ const CARDS: Card[] = [
       { id: 'deal', label: '«Договорились»', run: (c, a) => finish(c, a, 'deal', ['Шрам закрыл долг и отсчитал $2000. Ключи у него']) },
       { id: 'no', label: '«Нет»', run: (_c, a) => {
         a.flags.scarEnemy = 1;
-        return { lines: ['Шрам: «Тогда тридцатого я всё равно приду. Уже как хозяин»'] };
+        return { lines: ['Шрам: «Тогда тридцатого я всё равно приду. За ключами»'] };
       } },
       { id: 'ask', label: '«Что ты сделал Михалычу?»', no: (_c, a) => (a.flags.tape2 ? null : 'сначала послушай вторую кассету'), run: (_c, a) => {
         a.flags.scarEnemy = 1;
@@ -789,7 +840,7 @@ const CARDS: Card[] = [
         return finish(c, a, 'ours', ['Гусь пересчитал до купюры: «Квиты»']);
       } },
       { id: 'keys', label: '«Забирай ключи»', no: (_c, a) => (a.debt <= 0 ? 'долг уже отдан' : null), run: (c, a) => finish(c, a, 'lost', ['Ключи легли на стол']) },
-      { id: 'friendly', label: '«Давай» (без ставок)', no: (c, a, f) => (a.debt > 0 ? 'сначала долг' : f.busyUntil > c.day ? `${short(f)} ещё не готов` : null), run: (c, a, f) => ({ lines: [], fight: gusFight(c, a, f, true) }) },
+      { id: 'friendly', label: '«Давай» (без ставок)', no: (c, a, f) => (a.debt > 0 ? 'сначала долг' : f.busyUntil > c.day ? `${short(f)} ещё не готов` : null), run: (c, a, f) => ({ lines: [], fight: gusFight(c, a, f) }) },
       { id: 'later', label: '«В другой раз»', no: (_c, a) => (a.debt > 0 ? 'сначала долг' : null), run: (c, a) => finish(c, a, 'ours', ['Гусь пожимает плечами: «Как знаете»']) },
     ],
   },
@@ -801,7 +852,14 @@ const CARDS: Card[] = [
     text: () => 'В «Подкове» байкеры «Железных коней». Глушитель смахнул твою кружку: «Это наш стол, подвальный». Шатун смотрит и ухмыляется.',
     scene: sceneB1,
     opts: [
-      { id: 'out', label: '«Выйдем»', run: (c, a, f) => ({ lines: [], fight: bikerFight(glush(c, f), 'alley', `За «Подковой»: ${short(f)} против Глушителя`, undefined, (c2, f2, r) => {
+      { id: 'out', label: '«Выйдем»', run: (c, a, f) => ({ lines: [], fight: bikerFight(glush(c, f), 'alley', `За «Подковой»: ${short(f)} против Глушителя`, {
+        map: MAP_BY_ID.alley, a: P(f, 0), b: P(glush(c, f), 1), dist: 3, extra: { p: P(shatun(c, f), 1), side: 0.9 }, names: { extra: 'Шатун' },
+        lines: [
+          { who: null, text: 'За «Подковой». Полбара вышло смотреть, кружки в руках', shot: 'wide', act: (s) => (s.scene!.dist = 2.2) },
+          { who: 1, text: 'Я таких, как ты, на завтрак ем. С пивом.', shot: 'over1' },
+          { who: 2, text: 'Глушитель, только без цепи.', shot: 'group' },
+        ],
+      }, (c2, f2, r) => {
         a.done.push('b1');
         a.flags.bkWar = 1;
         a.flags.bkNext = c2.day + 3;
@@ -881,7 +939,14 @@ const CARDS: Card[] = [
         addMood(f, -5);
         return { lines: [`Теперь ты «Конь». Гусь скинул $500: долг $${a.debt}. Тридцатого «Кони» будут рядом. «Цех №5» тебе этого не простит`] };
       } },
-      { id: 'duel', label: '«Один на один. Здесь»', run: (c, a, f) => ({ lines: [], fight: bikerFight(shatun(c, f), 'basement', `Подвал: ${short(f)} против Шатуна`, undefined, (c2, f2, r) => {
+      { id: 'duel', label: '«Один на один. Здесь»', run: (c, a, f) => ({ lines: [], fight: bikerFight(shatun(c, f), 'basement', `Подвал: ${short(f)} против Шатуна`, {
+        map: B, a: P(f, 0), b: P(shatun(c, f), 1), dist: 2.8,
+        lines: [
+          { who: null, text: 'Шатун снимает жилетку и вешает её на мешок. Аккуратно, как флаг', shot: 'low', act: (s) => (s.scene!.dist = 2.0) },
+          { who: 1, text: 'Меня Михалыч на этом полу первый раз и уронил. Мне пятнадцать было.', shot: 'over1' },
+          { who: 0, text: 'Пол тот же.', shot: 'close0' },
+        ],
+      }, (c2, f2, r) => {
         a.done.push('b3');
         if (r.won) {
           repUp(a, 2);
@@ -1015,6 +1080,7 @@ const CARDS: Card[] = [
           map: MAP_BY_ID.alley, a: P(f, 0), b: P(opp, 1), dist: 2.6,
           lines: [
             { who: null, text: 'Вечер. Бытовка на стройке', shot: 'wide' },
+            { who: 0, text: 'Сто тридцать пять, Толик. Три пятницы.', shot: 'over0' },
             { who: 1, text: 'Денег нет. Хочешь — забери.', shot: 'over1' },
           ],
         }, (c2, f2, r) => {
@@ -1041,7 +1107,15 @@ const CARDS: Card[] = [
     opts: [
       { id: 'help', label: 'Вступиться', run: (c, a, f) => {
         const opp = local(c, f, 'a1racket', 'Бык «Рэкет» Сазонов', 0, 'street', 'gopnik');
-        return { lines: [], fight: bikerFight(opp, 'alley', `Рынок: ${short(f)} против рэкетира`, undefined, (c2, f2, r) => {
+        return { lines: [], fight: bikerFight(opp, 'alley', `Рынок: ${short(f)} против рэкетира`, {
+          map: MAP_BY_ID.alley, a: P(f, 0), b: P(opp, 1), dist: 2.8,
+          lines: [
+            { who: null, text: 'Рынок. Разбитая банка, огурцы на асфальте', shot: 'wide', act: (s) => (s.scene!.dist = 2.1) },
+            { who: 0, text: 'Банку подними.', shot: 'over0' },
+            { who: 1, text: 'Чего? Ты кто такой, грузчик?', shot: 'over1' },
+            { who: 0, text: 'Грузчик. Сейчас погружу.', shot: 'close0' },
+          ],
+        }, (c2, f2, r) => {
           a.done.push('j2');
           if (r.won) {
             a.flags.marketFriend = 1;
@@ -1065,6 +1139,14 @@ const CARDS: Card[] = [
     id: 'w1', title: 'Чёрная машина', who: 'Человек Шрама', side: true,
     when: (c, a) => actDay(c, a) >= 18 && !!a.flags.scarEnemy,
     text: () => 'У подвала третий день стоит чёрная машина. Водитель что-то записывает.',
+    scene: (_c, f) => ({
+      map: MAP_BY_ID.alley, a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
+      lines: [
+        { who: null, text: 'Третий день у подвала стоит чёрная машина. Мотор не глушат', shot: 'wide' },
+        { who: null, text: 'Человек за рулём пишет в блокнот: когда пришёл, когда ушёл, кто с тобой', shot: 'low' },
+        { who: 0, text: 'Михалыч за всю жизнь не удостоился слежки. Расту.', shot: 'close0' },
+      ],
+    }),
     opts: [
       { id: 'knock', label: 'Постучать в стекло', run: (_c, a) => {
         a.flags.scarWatch = 1;
@@ -1081,6 +1163,15 @@ const CARDS: Card[] = [
   {
     id: 'w2', title: 'Тимоху переманивают', who: 'Человек Шрама', side: true,
     when: (c, a) => actDay(c, a) >= 21 && !!a.flags.kid && c.roster.some((x) => x.name.includes('Тимоха')),
+    scene: (c, f) => ({
+      map: B, a: P(f, 0), b: P(kid(c), 1), dist: 2.2,
+      lines: [
+        { who: null, text: 'Тимоха крутит в руках чёрно-золотую визитку', shot: 'wide' },
+        { who: 1, text: 'Там кондиционер. И груши новые, не заклеенные. И сто долларов в неделю.', shot: 'over1' },
+        { who: 1, text: 'Я не хочу уходить. Просто… сто долларов. Маме на лекарства.', shot: 'close1' },
+        { who: null, text: 'Он ждёт, что ты скажешь', shot: 'close0', dur: 2.2 },
+      ],
+    }),
     text: () => 'Человек Шрама предлагает Тимохе зал с кондиционером и $100 в неделю. Тимоха мнётся у двери.',
     opts: [
       { id: 'talk', label: 'Поговорить с Тимохой', run: (c) => {
@@ -1106,7 +1197,15 @@ const CARDS: Card[] = [
   {
     id: 'r1', title: 'Ученики', who: 'Район', side: true,
     when: (c, a) => (a.flags.rep ?? 0) >= 3 && actDay(c, a) >= 12,
-    text: () => 'Двое пацанов с района просятся заниматься в подвале: «Мы видели, как ты Кирпича…». Готовы платить $20 в неделю.',
+    text: (_c, a) => `Двое пацанов с района просятся заниматься в подвале: «Мы видели, как ты ${did(a, 's4') && (a.flags.kirpichRespect || a.flags.taunt || a.flags.kirpichDown) ? 'Кирпича' : a.flags.bkRespect || a.flags.bkWin ? 'байкеров' : 'того бугая'}…». Готовы платить $20 в неделю.`,
+    scene: (_c, f) => ({
+      map: B, a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
+      lines: [
+        { who: null, text: 'На лестнице шёпот: «Ты первый». — «Нет, ты»', shot: 'wide' },
+        { who: 2, name: 'Пацан', text: 'Дяденька, а вы нас так же научите? Мы всё видели!', shot: 'close0' },
+        { who: 0, text: 'Сначала научу полы мыть.', shot: 'close0', act: (s) => s.gesture(s.fighters[0], 'nod', 1) },
+      ],
+    }),
     opts: [
       { id: 'take', label: 'Взять', run: (_c, a) => {
         a.flags.pupils = 1;
@@ -1154,6 +1253,7 @@ function finish(c: Career, a: Act1, e: Ending, lines: string[]): { lines: string
   a.ending = e;
   a.pending = 'end';
   const f = main(c);
+  a.flags.endDay = c.day;
   if (e === 'deal') {
     a.debt = 0;
     c.money += 2000;
@@ -1184,11 +1284,18 @@ export function act1Check(c: Career): string[] {
   }
   // Scenes come every 2-3 days, not every day (user); forced ones (a knock at the door, the
   // 30th) do not wait.
-  const rest = c.day - (a.flags.lastCard ?? -99) < SCENE_GAP;
-  const card = CARDS.find((x) => !did(a, x.id) && (!rest || x.forced) && x.when(c, a));
+  const rest = c.day - (a.flags.lastCard ?? -99) < SCENE_GAP || a.flags.lastSide === c.day;
+  // The small ones (notes, tapes, jobs) never got a day of their own in thirty days: now one may
+  // come on the free day between two scenes, at most every four days.
+  const small = c.day - (a.flags.lastCard ?? -99) >= 1 && c.day - (a.flags.lastSide ?? -99) >= 4 && did(a, 's2');
+  const ready = CARDS.filter((x) => !did(a, x.id) && x.when(c, a));
+  const sides = ready.filter((x) => x.side);
+  const card = ready.find((x) => x.forced) ?? (small && sides.length ? sides[Math.floor(Math.random() * sides.length)] : rest ? undefined : ready.find((x) => !x.side) ?? sides[0]);
   if (!card) return [];
   a.pending = card.id;
-  a.flags.lastCard = c.day;
+  if (card.side) a.flags.lastSide = c.day;
+  // A small one does not push the next real scene back.
+  if (!card.side) a.flags.lastCard = c.day;
   return [`🎬 Сюжет: «${card.title}»`];
 }
 
@@ -1219,7 +1326,7 @@ export function act1Day(c: Career): string[] {
       out.push(`Платёж Гусю $${due}. Осталось $${a.debt}`);
     } else {
       a.debt += 100;
-      out.push(`Нечем платить Гусю: долг +$100 (теперь $${a.debt}). Кирпич придёт завтра`);
+      out.push(`Нечем платить Гусю: долг +$100 (теперь $${a.debt})${did(a, 's4') ? '' : '. Завтра в подворотне будет ждать Кирпич'}`);
       if (!did(a, 's4')) a.kirpichDay = Math.min(a.kirpichDay, c.day + 1);
     }
   }
@@ -1235,7 +1342,7 @@ export function act1Day(c: Career): string[] {
   // which cannot be skipped) and it goes to the fists.
   if (actDay(c, a) >= 30 && !a.ending) {
     if (a.debt <= 0) {
-      const r = finish(c, a, 'ours', ['Тридцатое. Долг отдан']);
+      const r = finish(c, a, 'ours', ['Тридцатое. Гусь не пришёл за ключами: долг отдан']);
       if (a.pending && a.pending !== 'end') a.pending = 'end';
       out.push(...r.lines);
     } else if (a.pending !== 'd20' && a.pending !== 'd20b' && !did(a, 'd20')) {
@@ -1260,6 +1367,9 @@ export interface Act1Card {
   opts: { id: string; label: string; no: string | null }[];
 }
 
+/** A story card left on the TV for three days opens by itself: the story is not to be skipped. */
+export const waited = (c: Career, since: number | undefined): boolean => since !== undefined && c.day - since >= 3;
+
 export function act1Card(c: Career): Act1Card | null {
   const a = act(c);
   if (!a?.pending) return null;
@@ -1267,17 +1377,17 @@ export function act1Card(c: Career): Act1Card | null {
   if (a.pending === 'end') {
     const e = a.ending!;
     return {
-      id: 'end', title: e === 'ours' ? 'Тридцатое. Зал наш' : e === 'lost' ? 'Тридцатое. Зал потерян' : 'Сделка',
+      id: 'end', title: e === 'ours' ? 'Зал наш' : e === 'lost' ? 'Зал потерян' : 'Сделка',
       who: e === 'ours' ? 'Михалыч (кассета)' : 'Шрам',
-      text: e === 'ours' ? 'Подвал выстоял. На третьей кассете Михалыч говорит последнее.' : e === 'lost' ? 'Замок на двери подвала поменяли. Шрам доволен.' : 'Шрам забирает пояс Михалыча.',
-      film: true, watched: a.seen.includes('end'),
+      text: e === 'ours' ? 'Подвал выстоял. На последней кассете Михалыч говорит с тобой.' : e === 'lost' ? 'Замок на двери подвала поменяли. Шрам доволен.' : 'Шрам забирает пояс Михалыча.',
+      film: true, watched: a.seen.includes('end'), forced: true,
       opts: [{ id: 'close', label: e === 'ours' ? 'Акт 1 пройден' : 'Жить дальше', no: null }],
     };
   }
   const card = BY[a.pending];
   return {
     id: card.id, title: card.title, who: card.who, text: card.text(c, a, f),
-    film: !!card.scene, watched: a.seen.includes(card.id), forced: !!card.forced || card.id === 's4h',
+    film: !!card.scene, watched: a.seen.includes(card.id), forced: !!card.forced || card.id === 's4h' || (!card.side && waited(c, a.flags.lastCard)),
     opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null })),
   };
 }
@@ -1305,7 +1415,7 @@ export function act1Choose(c: Career, opt: string): { lines: string[]; fight?: A
     a.done.push('end');
     a.pending = null;
     save(c);
-    return { lines: [a.ending === 'ours' ? 'Открыт турнир района. Дальше — акт 2' : 'Акт 2 начнётся с поиска нового зала'] };
+    return { lines: [a.ending === 'ours' ? 'Дальше — Кубок «Подковы»: выиграй его, и тебя заметит район' : 'Подвала нет, но есть двор и Кубок «Подковы». Выиграй его — и район о тебе услышит'] };
   }
   const card = BY[a.pending];
   const o = card.opts.find((x) => x.id === opt);
@@ -1358,23 +1468,32 @@ export function act1Goal(c: Career): { text: string; debt: number; left: number 
   return { text: a.debt > 0 ? `Закрыть долг Гусю до 30-го дня` : 'Долг отдан. Дождаться тридцатого', debt: a.debt, left };
 }
 
+/** Where he lives, for a scene: the basement, or the yard / the sewer once it is lost. */
+export const homeMap = (c: Career) => (c.act1?.flags.lost || c.act2?.flags.sewer ? MAP_BY_ID.alley : B);
+/** Тимоха and ours have met (the window scene of act 1 or its late copy in act 2). */
+export const kidMet = (c: Career) => !!c.act1?.done.includes('s6') || !!c.act2?.done.includes('kd') || c.roster.some((x) => x.name.includes('Тимоха'));
+
 /** Training in the yard once the basement is gone. */
 export const basementLost = (c: Career) => !!c.act1?.flags.lost;
 
 /** The fight club's call is waiting to be played. */
 export const callDue = (c: Career) => !!c.act1?.flags.callDue && !c.act1.flags.called;
 
-/** A call from a strange number: an ad for the fight club, cut off by the first rule. */
+/** A call from a strange number: the fight club under «Подкова», cut off by the first rule. */
 export function callScene(c: Career): SceneSpec {
   const f = main(c);
+  const lost = !!c.act1?.flags.lost;
+  const known = !!c.act1?.flags.cupTold;
+  const ours = !!ladder(c).cup?.ours;
   return {
-    map: c.act1?.flags.lost ? MAP_BY_ID.alley : B, a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
+    map: lost ? MAP_BY_ID.alley : B, a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
     lines: [
       { who: null, text: 'Утро. Звонит телефон. Номер незнакомый', shot: 'wide' },
-      { who: 2, name: '📞 Голос', text: 'Алло! Бойцовский клуб в подвале «Подковы»! Каждую субботу турнир, призы до трёхсот, взнос тридцать! Клубы, байкеры, заводские!', shot: 'close0' },
+      ...(lost ? [{ who: 2 as const, name: '📞 Голос', text: 'Алло! Это из «Подковы». Слышали, ты без подвала остался? Так у нас свой есть!', shot: 'close0' as const }] : []),
+      { who: 2, name: '📞 Голос', text: known ? 'Кубок «Подковы»! Шестнадцать бойцов, четыре субботы, тысяча победителю! Ну, афишу ты видел!' : 'Бойцовский клуб в подвале «Подковы»! Кубок: шестнадцать бойцов, четыре субботы, тысяча победителю, взнос полтинник!', shot: 'close0' },
       { who: 2, name: '📞 Голос сзади', text: 'Первое правило бойцовского клуба: никому не говорить о бойцовском клубе! Тайлер!', shot: 'close0' },
       { who: 2, name: '📞 Голос', text: 'Ооой… Я забыл. Слушай. Ты ничего не слышал.', shot: 'close0' },
-      { who: 0, text: '…Суббота. Подвал «Подковы».', shot: 'wide', act: (s) => s.gesture(s.fighters[0], 'nod', 1) },
+      { who: 0, text: ours ? '…Да я уже записан.' : '…Суббота. Подвал «Подковы».', shot: 'wide', act: (s) => s.gesture(s.fighters[0], 'nod', 1) },
     ],
   };
 }

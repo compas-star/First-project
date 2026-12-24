@@ -1,0 +1,136 @@
+// The whole story (acts 1-3) played with random choices, reading every text on the way: cards,
+// options, films, scenes before and after fights. Reports broken text (undefined, NaN, double
+// spaces), cards never reached, scenes shown twice, forced cards with no way out.
+// run.sh scenecheck [runs] [dump] (dump = print every distinct text, by card)
+import { newCareer, nextDay, rating, type Career } from '../src/career';
+import { actCard, actChoose, actFightDone, actSeen, actFilm, actCheck } from '../src/acts';
+import { act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
+import { act2Fee } from '../src/act2';
+import { act3Buttons, act3Act, act3BrFight, act3Sides } from '../src/act3';
+import { brCount } from '../src/bracket';
+import { ambushFight, ambushDone, ladder } from '../src/clubs';
+import type { SceneSpec } from '../src/cutscenes';
+const RUNS = Number(process.argv[2] ?? 60);
+const DUMP = process.argv[3] === 'dump';
+const seen: Record<string, number> = {};
+const texts = new Map<string, Set<string>>();
+const bad = new Set<string>();
+const ends: Record<string, number> = {};
+let locks = 0;
+
+function text(at: string, t: string, quiet = false): void {
+  if (/undefined|NaN|null|\[object|\$\{|\.\.(?!\.)|  | \.|«»|\$-/.test(t) || (!t && !quiet)) bad.add(`${at}: ${t || '(пусто)'}`);
+  if (!texts.has(at)) texts.set(at, new Set());
+  texts.get(at)!.add(t);
+}
+function film(at: string, s: SceneSpec | null | undefined): void {
+  for (let x = s ?? undefined; x; x = x.next) {
+    if (!x.map) bad.add(`${at}: no map`);
+    if (!x.lines.length) bad.add(`${at}: empty film`);
+    for (const l of x.lines) {
+      const name = l.name ?? (l.who === 0 ? x.a.name : l.who === 1 ? x.b.name : l.who === 2 ? x.names?.extra : l.who === 'tv' ? x.names?.tv : '—');
+      if (!name) bad.add(`${at}: a line with no speaker: ${l.text}`);
+      if (l.who === 1 && x.hide?.[1]) bad.add(`${at}: a hidden man speaks: ${l.text}`);
+      if (l.who === 2 && !x.extra && !l.name) bad.add(`${at}: no third man: ${l.text}`);
+      if (/1$|group/.test(l.shot) && x.hide?.[1]) bad.add(`${at}: camera on a hidden man: ${l.text}`);
+      text(at, `[${name}] ${l.text}`, true);
+      if (!l.text && !(l.dur && l.who === null)) bad.add(`${at}: empty line`);
+    }
+  }
+}
+function fight(c: Career, at: string, ft: A1Fight | undefined): void {
+  if (!ft) return;
+  const f = ft.who ?? c.roster[0];
+  text(at, ft.title);
+  film(`${at} до боя`, ft.pre);
+  const won = Math.random() < 1 / (1 + Math.exp((rating(ft.opp) - rating(f)) / 8));
+  const res = actFightDone(c, f, ft, { won, ko: Math.random() < 0.6, reason: 'нокаут', trauma: 0, body: 0, broken: 0 } as never);
+  for (const l of res.lines) text(at, l);
+  film(`${at} после боя`, res.scene);
+}
+function cards(c: Career): void {
+  for (let k = 0; k < 10; k++) {
+    if (ambushFight(c)) {
+      ambushDone(c, c.roster[0], true);
+      continue;
+    }
+    const card = actCard(c);
+    if (!card) return;
+    const act = c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
+    const at = `${act}:${card.id}`;
+    seen[at] = (seen[at] ?? 0) + 1;
+    text(at, `${card.title} / ${card.who}`);
+    text(at, card.text);
+    if (card.film) {
+      const s = actFilm(c);
+      if (!s) bad.add(`${at}: card says film, none there`);
+      film(at, s);
+      actSeen(c);
+    }
+    const all = actCard(c)!.opts;
+    for (const o of all) text(at, `> ${o.label}${o.no ? ` (${o.no})` : ''}`);
+    const opts = all.filter((o) => !o.no);
+    if (!opts.length) {
+      if (card.forced) locks++;
+      return;
+    }
+    const o = opts[Math.floor(Math.random() * opts.length)];
+    const r = actChoose(c, o.id);
+    for (const l of r.lines) text(at, l);
+    fight(c, at, r.fight);
+  }
+}
+for (let run = 0; run < RUNS; run++) {
+  const c = newCareer();
+  const strong = run % 3 !== 0;
+  for (let d = 0; d < 330 && !(c.act3?.ending && c.act3.done.includes('end')); d++) {
+    c.incidents = [];
+    if (strong) for (const f of c.roster) for (const k of Object.keys(f.stats) as (keyof typeof f.stats)[]) f.stats[k] = f.caps[k];
+    if (c.act1?.ending) ladder(c).stage = Math.max(ladder(c).stage, 2);
+    if (c.act1) c.act1.flags.job_site = c.act1.flags.job_market = 3;
+    if (callDue(c)) {
+      film('звонок', callScene(c));
+      callDone(c);
+    }
+    actCheck(c);
+    cards(c);
+    if (c.act3) {
+      for (const w of ['bk', 'ch'] as const) {
+        const br = c.act3[w];
+        if (!br) continue;
+        for (let k = 0; k < 3; k++) {
+          brCount(c, br);
+          fight(c, `3:${w}`, act3BrFight(c, w) ?? undefined);
+        }
+      }
+      cards(c);
+      const b = act3Buttons(c).filter((x) => !x.no && !x.id.startsWith('br_') && x.id !== 'sides');
+      if (b.length && Math.random() < 0.7) {
+        const r = act3Act(c, b[Math.floor(Math.random() * b.length)].id);
+        for (const l of r.lines) text('3:кнопки', l);
+        fight(c, '3:кнопки', r.fight);
+      }
+      const sd = act3Sides(c).filter((x) => !x.no);
+      if (sd.length && Math.random() < 0.4) {
+        const r = act3Act(c, sd[Math.floor(Math.random() * sd.length)].id);
+        for (const l of r.lines) text('3:дела', l);
+      }
+      cards(c);
+    }
+    if (Math.random() < 0.3) act1Pay(c, 100);
+    if (c.act2 && Math.random() < 0.3) act2Fee(c);
+    c.money += 90;
+    for (const f of c.roster) {
+      if (f.busyUntil < c.day + 100) f.busyUntil = Math.min(f.busyUntil, c.day + 1);
+      f.energy = 100;
+    }
+    nextDay(c, true);
+  }
+  const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}`;
+  ends[e] = (ends[e] ?? 0) + 1;
+}
+console.log('endings', ends, 'softlocks', locks);
+console.log('cards seen', Object.entries(seen).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, n]) => `${k}×${n}`).join(' '));
+console.log(`broken texts: ${bad.size}`);
+for (const b of [...bad].slice(0, 60)) console.log('  ', b);
+if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);

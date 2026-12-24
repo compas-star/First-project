@@ -1,9 +1,11 @@
 // The calendar and the bracket without the screen: book, wait for the day, win through or lose early.
 import { queueTraining, planSkip, skipPlan, INTENSITY as IT, classOf, newCareer, book, startTour, tourFight, settleOthers, current, myMatch, finished, closeTour, roundName, nextDay, waiting, dayName, busy, startTraining, INTENSITY, canBook } from '../src/career';
+import { ladder } from '../src/clubs';
 const win = { won: true, ko: false, reason: '', trauma: 0, body: 0, broken: 0, seconds: 60 };
 const lose = { ...win, won: false, reason: 'нокаут', ko: true, trauma: 0.8 };
 for (const plan of ['win', 'lose']) {
   const c = newCareer();
+  ladder(c).stage = 5;
   c.money = 10000;
   c.tokens = 1000;
   const f = c.roster[0];
@@ -17,7 +19,9 @@ for (const plan of ['win', 'lose']) {
     nextDay(c);
   }
   console.log('  day', c.day, 'waiting', waiting(c)?.kind, 'train today ->', startTraining(c, f, 'bodySpeed', INTENSITY[0]), '| nextDay ->', nextDay(c));
-  console.log('  start', startTour(c, f, e) ?? 'ok', 'size', c.tour!.field.length + 1, 'ours', classOf(f).name, f.weight, 'field weights', c.tour!.field.map((x) => x.weight).join(','));
+  const why = startTour(c, f, e);
+  if (why || !c.tour) { console.log('  start refused:', why, '| parts', f.parts, 'energy', f.energy); continue; }
+  console.log('  start ok, size', c.tour!.field.length + 1, 'ours', classOf(f).name, f.weight, 'field weights', c.tour!.field.map((x) => x.weight).join(','));
   let guard = 0;
   while (c.tour && !finished(c.tour) && guard++ < 10) {
     const t = c.tour;

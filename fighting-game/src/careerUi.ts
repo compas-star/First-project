@@ -19,7 +19,7 @@ import { TRAITS, moodWord, resolve, afterBrawl, drunk, barIncident } from './lif
 import type { FighterParams } from './config';
 import { exportSave, importSave } from './saveCode';
 import { cloudFlush, cloudRestore, cloudAt, cloudState } from './cloud';
-import { pendingChapter, storyChoose, storyCheck, storyFightDone } from './story';
+import { main as storyMan, pendingChapter, storyChoose, storyCheck, storyFightDone } from './story';
 import { GYMS, gymOf, gymOpen, moveGym, gymCap, type GymId } from './gyms';
 import {
   PARTS, JOBS, FOODS, TRAIN_ENERGY, MIN_TRAIN_ENERGY, HUNGRY, RENT, satOf, energyOf, partOf, partsLeft, cannot, jobClosed,
@@ -37,7 +37,7 @@ import {
   cupTier, cupCallDue, cupCallDone, cupTonight, cupNight, cupResult, cupCountRest, cupBet, cupPerson, coef, isOurs, nightDay,
   STREET_TIER, CUP_TIER, CUP_PRIZE, CUP_FEE, CUP_NIGHTS, CUP_ROUND_NAME, STAGE_NAME, type Club, type CupMatch,
 } from './clubs';
-import { callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
+import { homeMap, callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
 import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, forcedNow } from './acts';
 import { act2Fee, inSewer } from './act2';
 import { act3Act, act3BrFight, act3Sides, BK_PRIZE, CH_PRIZE } from './act3';
@@ -172,11 +172,11 @@ export class CareerUi {
     $('career').hidden = true;
     clearInterval(this.timer);
     this.hooks.scene({
-      map: MAP_BY_ID.basement, a: { ...toParams(f, 0), name: short(f) }, b: { ...toParams(f, 1), name: short(f) }, dist: 2.4, hide: [false, true],
+      map: homeMap(c), a: { ...toParams(f, 0), name: short(f) }, b: { ...toParams(f, 1), name: short(f) }, dist: 2.4, hide: [false, true],
       lines: [
         { who: null, text: 'Утро. Звонит телефон', shot: 'wide' },
         { who: 2, name: '📞 Бармен «Подковы»', text: `Алло, чемпион! В субботу Кубок «Подковы», номер ${cp.n}. Шестнадцать человек, тысяча долларов победителю.`, shot: 'close0' },
-        { who: 2, name: '📞 Бармен «Подковы»', text: `Запись до субботы, взнос полтинник. Байкеры уже записались. Ты-то будешь?`, shot: 'close0' },
+        { who: 2, name: '📞 Бармен «Подковы»', text: `Запись до субботы, взнос полтинник. ${cp.n > 1 ? 'Без тебя скучно было.' : 'Байкеры уже записались.'} Ты-то будешь?`, shot: 'close0' },
         { who: 0, text: 'Буду.', shot: 'close0', act: (s) => s.gesture(s.fighters[0], 'nod', 1) },
       ],
     }, () => {
@@ -203,7 +203,7 @@ export class CareerUi {
   /** A fight of act 1: its scene first, then the result, then a scene after it if any. */
   private a1Fight(fight: A1Fight): void {
     const c = this.c;
-    const f = fight.who ?? c.roster.find((x) => x.id === c.pick) ?? c.roster[0];
+    const f = fight.who ?? storyMan(c);
     this.toPrep({ me: f, opp: fight.opp, tier: fight.tier, title: fight.title, note: fight.note ?? tapesNote(c, fight.opp) ?? undefined, go: (tweak) => this.a1Go(fight, f, tweak) });
   }
 
@@ -213,11 +213,15 @@ export class CareerUi {
     clearInterval(this.timer);
     this.hooks.fight(f, fight.opp, fight.tier, fight.title, (r) => {
       const res = actFightDone(c, f, fight, r);
-      this.outcome = { won: r.won, title: `${fight.title} · ${r.won ? 'победа' : 'поражение'}`, lines: res.lines };
+      const won = r.won && !res.robbed;
+      this.outcome = { won, title: `${fight.title} · ${won ? 'победа' : res.robbed ? 'судьи отдали бой ему' : 'поражение'}`, lines: res.lines };
       this.screen = 'result';
       if (res.scene) this.hooks.scene(res.scene, () => this.show());
       else this.show();
-    }, tweak, { scene: fight.pre, cls: classOf(f).name, tapes: fight.tapes });
+    }, (p) => {
+      tweak(p);
+      fight.boost?.(p);
+    }, { scene: fight.pre, cls: classOf(f).name, tapes: fight.tapes });
   }
 
   /** Act 1: the goal and the open scene. */
@@ -597,7 +601,7 @@ export class CareerUi {
     const p = PLACE_BY_ID[this.placeId];
     const food = (ids: string[]) => `<div class="h2">Еда</div><div class="ibtns">${FOODS.filter((x) => ids.includes(x.id)).map((x) => `<button type="button" class="ibtn" data-act="eat" data-f="${x.id}" ${c.money < x.price ? 'disabled' : ''}>
       <b>${x.name}</b><span class="gain">+${x.sat}</span><span>$${x.price}</span><small>${x.note}</small></button>`).join('')}</div>
-      <div class="h2">🎒 С собой <small>(в запасах: ${pantryCount(c)})</small></div><div class="buyrow">${FOODS.filter((x) => ids.includes(x.id)).map((x) => [1, 3].map((n) => `<button type="button" data-act="buy" data-f="${x.id}" data-n="${n}" ${c.money < x.price * n ? 'disabled' : ''}>${x.name} ×${n} · $${x.price * n}</button>`).join('')).join('')}</div>
+      <div class="h2">🎒 С собой <small>(в запасах: ${pantryCount(c)})</small></div><div class="buyrow">${FOODS.filter((x) => ids.includes(x.id)).map((x) => [1, 3].map((n) => `<button type="button" data-act="buyfood" data-f="${x.id}" data-n="${n}" ${c.money < x.price * n ? 'disabled' : ''}>${x.name} ×${n} · $${x.price * n}</button>`).join('')).join('')}</div>
       <div class="fnote">Запасы не портятся. Есть их можно где угодно: кнопка 🍞 сверху.</div>`;
     const job = (id: string) => {
       const j = JOBS.find((x) => x.id === id)!;
@@ -1601,7 +1605,7 @@ export class CareerUi {
         const r = trainNow(c, me, this.stat, it, m as Craft | undefined);
         return say(r.ok ? `${short(me)}: ${r.text}` : r.text);
       }
-      case 'buy': {
+      case 'buyfood': {
         const r = buyFood(c, FOODS.find((x) => x.id === b.dataset.f)!, Number(b.dataset.n) || 1);
         return say(r.text);
       }
@@ -1873,11 +1877,6 @@ export class CareerUi {
         if (fz) return say(`Сначала разберись: ${fz.title}`);
         const a3 = c.act3;
         const brToday = a3 && !a3.ending && ((a3.bk && brMine(c, a3.bk)) || (a3.ch && brMine(c, a3.ch)));
-        if (brToday && !this.asking && b.dataset.sure !== '1')
-          return ask('Сегодня твой бой турнира. Не выйдешь — техническое поражение. Закончить день?', () => {
-            b.dataset.sure = '1';
-            b.click();
-          });
         const done = (err: string | null) => {
           if (err) return say(err);
           this.calDay = c.day;
@@ -1889,10 +1888,15 @@ export class CareerUi {
           if (cupCallDue(c)) return this.playCupCall();
           return this.go(this.screen === 'cal' || this.screen === 'gym' ? this.screen : 'home');
         };
-        const err = nextDay(c);
-        if (err === 'tour' || err === 'fight')
-          return ask(err === 'tour' ? 'Твой боец ещё в турнире. Сняться и закончить день?' : 'Сегодня у твоего бойца бой. Не выходить на бой и закончить день? (известность −1)', () => done(nextDay(c, true)));
-        return done(err);
+        const sleep = () => {
+          const err = nextDay(c);
+          if (err === 'tour' || err === 'fight')
+            return ask(err === 'tour' ? 'Твой боец ещё в турнире. Сняться и закончить день?' : 'Сегодня у твоего бойца бой. Не выходить на бой и закончить день? (известность −1)', () => done(nextDay(c, true)));
+          return done(err);
+        };
+        // (The answer used to click the old button, which the redraw had taken off the page: «Да» did nothing.)
+        if (brToday) return ask('Сегодня твой бой турнира. Не выйдешь — техническое поражение. Закончить день?', sleep);
+        return sleep();
       }
       case 'rankcls':
         this.rankCls = WCLASSES.find((w) => w.id === b.dataset.c) ?? null;

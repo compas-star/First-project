@@ -2,6 +2,7 @@ import type { FighterParams } from './config';
 import { known } from './clubs';
 import {
   type Career, type CareerFighter, type Tier, addRel, busy, bookedOn, makeFighter, WCLASSES, classOf, short, save,
+  signedUp,
 } from './career';
 
 // Life between fights: who the fighter is (traits), how he feels (mood), and what he gets up
@@ -307,6 +308,9 @@ export function resolve(c: Career, i: Incident, opt: string): Outcome {
         c.tokens -= 10;
         f.mood = 20;
         lines.push(`Уговорил ${name} остаться`);
+      } else if (signedUp(c, f)) {
+        f.mood = -20;
+        lines.push(`${name} остаётся до конца турнира. А там видно будет`);
       } else if (c.roster.length > 1) {
         c.roster = c.roster.filter((x) => x !== f);
         for (const e of c.events) if (e.f === f.id && !e.done) e.f = undefined;

@@ -26,7 +26,7 @@ export const GYMS: Gym[] = [
   { id: 'power', name: 'Атлетический центр', desc: 'Штанги, спринты, прыжки. Сила и скорость.', price: 170, fame: 14, bonus: { strength: 1.3, bodySpeed: 1.2 }, level: 0.8 },
   { id: 'mind', name: 'Академия реакции', desc: 'Лампы, мячи на резинках, спарринги с лучшими. Реакция, уклоны, техника.', price: 190, fame: 22, bonus: { mindSpeed: 1.3, evasion: 1.25, skill: 1.1 }, level: 0.8 },
   { id: 'elite', name: 'Центр «Олимп»', desc: 'Лучший зал страны: врачи, сауна, видеоразбор. Всё растёт быстрее, форма держится.', price: 450, fame: 45, bonus: { bodySpeed: 1.25, strength: 1.25, mindSpeed: 1.25, skill: 1.25, evasion: 1.25, cardio: 1.25, hands: 1.25, legs: 1.25, tonus: 1.3 }, level: 1 },
-  { id: 'iron', name: '«Железный кулак»', desc: 'Бывший зал Шрама. Теперь твой: бесплатно, сила, руки и ноги.', price: 0, fame: 0, bonus: { strength: 1.2, hands: 1.2, legs: 1.2, tonus: 1.1 }, level: 0.85 },
+  { id: 'iron', name: '«Железный кулак»', desc: 'Зал Шрама. Теперь тут тебя пускают как своего: бесплатно, сила, руки и ноги.', price: 0, fame: 0, bonus: { strength: 1.2, hands: 1.2, legs: 1.2, tonus: 1.1 }, level: 0.85 },
 ];
 
 export const GYM_BY_ID = Object.fromEntries(GYMS.map((g) => [g.id, g])) as Record<GymId, Gym>;
@@ -44,7 +44,7 @@ export const gymK = (c: Career | undefined, k: GymKey): number =>
   c
     ? (gymOf(c).bonus[k] ?? 1) *
       // The yard (basement lost) or the sewer (act 2 lost): −20%.
-      (gymOf(c).id === 'basement' && (c.act1?.flags.lost || c.act2?.flags.sewer) ? 0.8 : 1) *
+      (gymOf(c).id === 'basement' && (c.act1?.flags.lost || c.act2?.flags.sewer) ? (c.act2?.flags.yardPal && !c.act2.flags.sewer ? 0.9 : 0.8) : 1) *
       // Кирпич holds the pads through act 2.
       (k === 'strength' && c.act2?.flags.kirpichGym && !c.act2.ending ? 1.1 : 1) *
       // Act 3: Сталь spars with us; the basement sealed for a week.

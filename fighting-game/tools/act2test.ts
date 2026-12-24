@@ -9,6 +9,18 @@ import { ambushFight, ambushDone, ladder } from '../src/clubs';
 const RUNS = Number(process.argv[2] ?? 100);
 const ends: Record<string, number> = {};
 let locks = 0;
+/** Cards that came back a second time in one career (a story scene must happen once). */
+const again: Record<string, number> = {};
+const met = new WeakMap<Career, Set<string>>();
+function twice(c: Career, id: string, opt: string): void {
+  if (['s7', 's7pay', 'dyb', 'dy', 'k2', 'end'].includes(id) || (id === 't1' && opt === 'fee')) return;
+  const act = c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
+  const seen = met.get(c) ?? new Set<string>();
+  met.set(c, seen);
+  const k = `${act}:${id}`;
+  if (seen.has(k)) again[k] = (again[k] ?? 0) + 1;
+  seen.add(k);
+}
 let sample: string[] = [];
 
 function play(c: Career, days: number, log: string[]): void {
@@ -34,6 +46,7 @@ function play(c: Career, days: number, log: string[]): void {
         break;
       }
       const o = opts[Math.floor(Math.random() * opts.length)];
+      twice(c, card.id, o.id);
       const r = actChoose(c, o.id);
       log.push(`д${c.day} ${card.id}:${o.id} ${r.lines.join("; ")} [done ${c.act2?.done.join(",")} p=${c.act2?.pending}]`);
       if (r.fight) {
@@ -62,6 +75,7 @@ for (let run = 0; run < RUNS; run++) {
   if (inSewer(c) !== (e === 'final' || e === 'out')) log.push('!!! sewer flag wrong');
   if (run === 0 || log.some((l) => l.startsWith('!!!'))) sample = log;
 }
+console.log('cards shown twice', again);
 console.log('act 2 endings', ends, 'softlocks', locks);
 
 // The tester: act 1 ended ~2 months ago and its last card may still be open.

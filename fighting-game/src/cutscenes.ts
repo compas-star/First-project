@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FighterParams } from './config';
-import type { MapDef } from './maps';
+import { room, type MapDef } from './maps';
 import { MOVE_BY_ID } from './moves';
 import type { Fighter, Sim } from './sim';
 
@@ -65,6 +65,37 @@ function frame(s: Sim) {
   axis.normalize();
   const side = new THREE.Vector3(axis.z, 0, -axis.x);
   return { a, b, mid, axis, side };
+}
+
+const WIDE_ANGLES = [0, 0.5, -0.5, 0.85, -0.85, 1.1, -1.1, 1.3, -1.3];
+/** Where a wide shot stands so that both men are in the picture. On a phone held upright the frame
+ * is a narrow slot: from the side it showed the wall between them, so the camera goes round
+ * toward one man's end and back, as far as the room lets it. Returns the angle to keep. */
+function wideAngle(s: Sim, map: MapDef, cam: THREE.PerspectiveCamera): number {
+  let best = 0;
+  let fit = -Infinity;
+  for (const ang of WIDE_ANGLES) {
+    const { r, need } = wideSpot(s, map, cam, ang);
+    const score = Math.min(0, r - need) - Math.abs(ang) * 0.05;
+    if (score > fit + 1e-6) {
+      fit = score;
+      best = ang;
+    }
+  }
+  return best;
+}
+function wideSpot(s: Sim, map: MapDef, cam: THREE.PerspectiveCamera, ang: number): { dir: THREE.Vector3; r: number; need: number } {
+  const { a, b, mid, axis, side } = frame(s);
+  const half = a.pos.distanceTo(b.pos) / 2;
+  const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
+  const need = Math.max(2.8, (half * Math.cos(ang) + 0.3) / tan + half * Math.abs(Math.sin(ang)));
+  const dir = side.clone().multiplyScalar(Math.cos(ang)).addScaledVector(axis, Math.sin(ang));
+  let r = need;
+  if (map.edge === 'walls' || map.edge === 'alley') {
+    const inward = { x: 0, z: 0 };
+    while (r > 1.5 && room(map, mid.x + dir.x * r, mid.z + dir.z * r, inward) < 0.3) r -= 0.1;
+  }
+  return { dir, r, need };
 }
 
 /** Over one man's shoulder at the other's face. */
@@ -278,7 +309,7 @@ const lineDur = (l: SceneLine) => l.dur ?? THREE.MathUtils.clamp(1.3 + l.text.le
 export function storyCut(spec: SceneSpec, tv: { pos: THREE.Vector3; facing: THREE.Vector3 }): Cut {
   const lines: CutLine[] = [];
   const beats: Cut['beats'] = [];
-  const spans: { t0: number; t1: number; shot: Shot }[] = [];
+  const spans: { t0: number; t1: number; shot: Shot; ang?: number }[] = [];
   let t = 0.1;
   for (const l of spec.lines) {
     const d = lineDur(l);
@@ -333,9 +364,16 @@ export function storyCut(spec: SceneSpec, tv: { pos: THREE.Vector3; facing: THRE
           closeUp(cam, B, side, 1);
           break;
         case 'low':
-          cam.position.copy(mid).addScaledVector(side, 2.6);
-          cam.position.y = 0.35;
-          cam.lookAt(mid.x, 1.2 * A.scale, mid.z);
+          if (spec.hide?.[1]) {
+            cam.position.copy(A.pos).addScaledVector(side, 2.6);
+            cam.position.y = 0.35;
+            cam.lookAt(A.pos.x, 1.2 * A.scale, A.pos.z);
+          } else {
+            const w = wideSpot(s, spec.map, cam, (sp.ang ??= wideAngle(s, spec.map, cam)));
+            cam.position.copy(mid).addScaledVector(w.dir, Math.max(2.6, w.r));
+            cam.position.y = 0.35;
+            cam.lookAt(mid.x, 1.2 * A.scale, mid.z);
+          }
           break;
         case 'top': {
           const h = THREE.MathUtils.lerp(3.4, 2.2, k);
@@ -354,8 +392,11 @@ export function storyCut(spec: SceneSpec, tv: { pos: THREE.Vector3; facing: THRE
         default: {
           const hidden = spec.hide?.[1];
           const c = hidden ? A.pos.clone() : mid;
-          const r = THREE.MathUtils.lerp(hidden ? 3.0 : 3.8, hidden ? 2.2 : 2.8, k);
-          cam.position.copy(c).addScaledVector(side, r);
+          if (hidden) cam.position.copy(c).addScaledVector(side, THREE.MathUtils.lerp(3.0, 2.2, k));
+          else {
+            const w = wideSpot(s, spec.map, cam, (sp.ang ??= wideAngle(s, spec.map, cam)));
+            cam.position.copy(c).addScaledVector(w.dir, w.r * THREE.MathUtils.lerp(1, 0.92, k));
+          }
           cam.position.y = 1.55 * A.scale;
           cam.lookAt(c.x, 1.25 * A.scale, c.z);
         }

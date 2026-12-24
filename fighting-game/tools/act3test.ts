@@ -10,6 +10,18 @@ import { brCount } from '../src/bracket';
 import { ambushFight, ambushDone, ladder } from '../src/clubs';
 const RUNS = Number(process.argv[2] ?? 40);
 let locks = 0;
+/** Cards that came back a second time in one career (a story scene must happen once). */
+const again: Record<string, number> = {};
+const met = new WeakMap<Career, Set<string>>();
+function twice(c: Career, id: string, opt: string): void {
+  if (['s7', 's7pay', 'dyb', 'dy', 'k2', 'end'].includes(id) || (id === 't1' && opt === 'fee')) return;
+  const act = c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
+  const seen = met.get(c) ?? new Set<string>();
+  met.set(c, seen);
+  const k = `${act}:${id}`;
+  if (seen.has(k)) again[k] = (again[k] ?? 0) + 1;
+  seen.add(k);
+}
 const posters: number[] = [];
 const kid: Record<string, number> = {};
 const gaps: number[] = [];
@@ -49,6 +61,7 @@ function play(c: Career, days: number, log: string[], cards: number[]): void {
       }
       const o = opts[Math.floor(Math.random() * opts.length)];
       if (c.act3?.start && !['t6', 't7', 'l2', 'u3', 'end'].includes(card.id)) cards.push(c.day);
+      twice(c, card.id, o.id);
       const r = actChoose(c, o.id);
       if (c.act3) log.push(`д${c.day - (c.act3.start || c.day) + 1} ${card.id}:${o.id} ${r.lines.join('; ')} [риск ${c.act3.risk}]`);
       fight(c, r, log);
@@ -133,6 +146,7 @@ for (let run = 0; run < RUNS; run++) {
   if (run === 0 || log.some((l) => l.startsWith('!!!'))) sample = log;
 }
 const avg = (x: number[]) => (x.reduce((s, v) => s + v, 0) / Math.max(1, x.length)).toFixed(1);
+console.log('cards shown twice', again);
 console.log('softlocks', locks, '| rich saves robbed', robbed);
 console.log('poster on act day: avg', avg(posters), 'min', Math.min(...posters), 'max', Math.max(...posters));
 console.log('Тимоха:', kid);

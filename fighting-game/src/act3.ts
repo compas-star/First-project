@@ -16,7 +16,8 @@ import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
 import { partsLeft, fightToll, cannot, DOW, energyOf } from './city';
 import { ladder } from './clubs';
-import { kid, gus, kirpich, shatun, scar as scarOf, P, type A1Fight, type Act1Card } from './act1';
+import { waited, kid, gus, kirpich, shatun, scar as scarOf, P, homeMap, type A1Fight, type Act1Card } from './act1';
+import type { FighterParams } from './config';
 import { makeBracket, brMine, brPerson, brDecide, brDay, brTonight, type Bracket } from './bracket';
 import type { SceneSpec, SceneLine } from './cutscenes';
 
@@ -136,7 +137,12 @@ export function timokha(c: Career): CareerFighter {
 const kidIn = (c: Career) => c.roster.some((x) => x.name.includes('Тимоха'));
 
 /** Home in a scene: the basement, the yard, or the sewer. */
-const home = (c: Career) => (c.act1?.flags.lost || inSewer(c) ? MAP_BY_ID.alley : MAP_BY_ID.basement);
+const home = homeMap;
+const beltHome = (c: Career) => c.act1?.ending === 'ours';
+/** What the story gives ours in the ring: Тимоха as cutman = more wind between rounds. */
+const corner = (a: Act3) => (p: FighterParams) => {
+  if (a.flags.cutman) p.cardio = (p.cardio ?? 1) * 1.08;
+};
 const cityRing: Tier = { ...place('ring', 3), name: 'Городской ринг' };
 
 // ---------- Scenes: the prologue (robbery and flashback) ----------
@@ -151,6 +157,7 @@ function robberyScene(c: Career, f: CareerFighter): SceneSpec {
       { who: null, text: 'Сзади шаги. Впереди тоже', shot: 'low' },
       { who: 1, text: 'Чемпион, да? Слышали, слышали. При деньгах, говорят.', shot: 'over1' },
       { who: 0, text: 'Проходи мимо.', shot: 'over0' },
+      { who: 1, text: 'Так мы и проходим. Просто не с пустыми руками.', shot: 'close1' },
       { who: null, text: 'Удар трубой по затылку', shot: 'close0', dur: 1.6, act: (s) => s.knockDown(s.fighters[0], 'удар сзади', 'timber', 'l') },
       { who: 2, name: 'Голос сверху', text: 'Всё забирай. И цепь сними.', shot: 'low' },
       { who: 2, name: 'Голос сверху', text: 'Хватит. Он нам ещё пригодится.', shot: 'low' },
@@ -228,7 +235,8 @@ function morningScene(c: Career, f: CareerFighter): SceneSpec {
       { who: null, text: 'Утро. Голова гудит', shot: 'wide' },
       { who: 1, text: 'Очнулся! Тебя дворник нашёл. Двое суток лежал.', shot: 'over1' },
       { who: 0, text: 'Деньги?', shot: 'over0' },
-      { who: 1, text: 'Всё вынесли. Цепь, пояс… всё.', shot: 'close1' },
+      { who: 1, text: c.act2?.ending === 'champ' ? 'Всё вынесли. Цепь, пояс района… всё.' : 'Всё вынесли. Цепь, деньги… всё.', shot: 'close1' },
+      { who: null, text: 'Только коробку с кассетами не тронули: кому они нужны', shot: 'low' },
       { who: null, text: 'Тайник за трубой. Старая заначка: $300', shot: 'close0' },
       { who: 0, text: 'Ну что. Сначала.', shot: 'close0' },
     ],
@@ -246,7 +254,9 @@ function barkhatScene(c: Career, f: CareerFighter, a: Act3): SceneSpec {
   else if (a.flags.wasSewer) lines.push({ who: 1, text: 'Люблю истории про тех, кто поднялся со дна. Их хорошо продавать.', shot: 'close1' });
   lines.push(
     { who: 1, text: 'Район — это деревня. Город платит настоящие деньги. «Городской ринг», по пятницам.', shot: 'over1' },
+    { who: null, text: 'За его спиной молча жуёт жвачку громадный тип. Мясник', shot: 'group' },
     { who: 1, text: 'Подпиши — и я сделаю тебе имя. За скромные сорок процентов.', shot: 'close1' },
+    ...(c.act2?.ending === 'champ' ? [{ who: 0 as const, text: 'Меня про вас предупреждали.', shot: 'over0' as const }, { who: 1 as const, text: 'Железнов? Он предупреждает всех. А потом все подписывают.', shot: 'over1' as const }] : []),
     { who: null, text: 'Что ответить?', shot: 'close0', dur: 2 },
   );
   return { map: MAP_BY_ID.bar, a: P(f, 0), b: P(barkhat(c, f), 1), dist: 2.8, extra: { p: P(butcher(c), 1) }, names: { extra: 'Мясник' }, lines };
@@ -306,7 +316,7 @@ function ringFight(c: Career, a: Act3, f: CareerFighter, midweek: boolean): A1Fi
       { who: null, text: 'Соперник не смотрит в глаза. В первом ряду Лис машет рукой', shot: 'over1' },
     ] };
   return {
-    opp, tier: cityRing, pre,
+    opp, tier: cityRing, pre, boost: corner(a),
     title: `Городской ринг${midweek ? ' (вызов)' : ''}: ${short(f)} против ${short(opp)}`,
     after: (c2, f2, r) => {
       a.opp = undefined;
@@ -396,7 +406,8 @@ interface Opt {
   id: string;
   label: string;
   no?: (c: Career, a: Act3, f: CareerFighter) => string | null;
-  run(c: Career, a: Act3, f: CareerFighter): { lines: string[]; fight?: A1Fight; scene?: SceneSpec };
+  /** `stay`: the card is not done, it can be opened again (a side line put off). */
+  run(c: Career, a: Act3, f: CareerFighter): { lines: string[]; fight?: A1Fight; scene?: SceneSpec; stay?: boolean };
 }
 interface Card {
   id: string;
@@ -407,6 +418,8 @@ interface Card {
   scene?(c: Career, f: CareerFighter, a: Act3): SceneSpec;
   /** Cannot be put off (the screen is blocked until it is dealt with). */
   forced?: boolean;
+  /** Days to wait since the last scene, if not GAP3 (what must fit before the championship). */
+  gap?: number;
   /** Goes on right from the last scene (does not wait the 5 days). */
   follow?: boolean;
   /** A side line's step: opened only from «Дела в городе». */
@@ -414,6 +427,12 @@ interface Card {
   opts: Opt[];
 }
 
+/** Бархат is after us: his men come in a few days (card 'hn'). */
+function hunt(a: Act3, c: Career): void {
+  if (a.flags.hunted) return;
+  a.flags.hunted = 1;
+  a.flags.huntDay = c.day;
+}
 /** A step toward what Мясник does to Тимоха. */
 function risk(a: Act3, n: number, why: string): void {
   a.risk = Math.max(0, a.risk + n);
@@ -440,7 +459,7 @@ const CARDS: Card[] = [
       begin(c, a);
       a.start = c.day + 1;
       if (a.flags.cityDay) a.flags.cityDay = c.day + 1;
-      return { lines: [`Ограбили: −$${lost}, цепь и пояс района. Осталась заначка $${STASH}. Сотрясение: 2 дня без тренировок. Акт 3 начинается заново`] };
+      return { lines: [`Ограбили: −$${lost}, цепь${c.act2?.ending === 'champ' ? ' и пояс района' : ''}. Осталась заначка $${STASH}. Сотрясение: 2 дня без тренировок. Акт 3 начинается заново`] };
     } }],
   },
   // --- From the sewer: «Из-под земли» ---
@@ -453,6 +472,8 @@ const CARDS: Card[] = [
       lines: [
         { who: null, text: 'Канализация. Капает. Луч фонаря', shot: 'low' },
         { who: 1, text: 'Дожили, чемпион. Ну ничего. Под землёй тоже дерутся.', shot: 'over1' },
+        { who: 0, text: 'Ты-то тут откуда?', shot: 'over0' },
+        { who: 1, text: 'Должников ищу. Хорошие должники всегда живут низко.', shot: 'over1' },
         { who: 1, text: 'Старое метро. «Подземка». Сто пятьдесят за победу, раундов нет. Две победы — и про тебя заговорят наверху.', shot: 'close1' },
       ],
     }),
@@ -462,7 +483,16 @@ const CARDS: Card[] = [
     id: 'u3', title: 'Наверх', who: 'Тётя Валя',
     when: (c, a) => !!a.flags.sewer && did(a, 'u1') && ((a.flags.under ?? 0) >= 2 || c.day - a.start >= 20),
     follow: true,
-    text: () => 'Под дверью канализационного люка — записка: «У меня комната над прачечной освободилась. Приходи. В.»',
+    text: () => 'Под крышку люка кто-то просунул записку: «У меня комната над прачечной освободилась. Шрама не боюсь, я Михалыча пережила. Приходи. В.»',
+    scene: (_c, f) => ({
+      map: MAP_BY_ID.alley, a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
+      lines: [
+        { who: null, text: 'Крышка люка сдвигается. Сверху — свет и запах порошка', shot: 'low' },
+        { who: 2, name: 'Тётя Валя', text: 'Вылезай давай. Борщ стынет.', shot: 'close0' },
+        { who: 0, text: 'Тёть Валь, Шрам же…', shot: 'close0' },
+        { who: 2, name: 'Тётя Валя', text: 'А что Шрам? Я ему в детстве штаны зашивала. Пусть попробует.', shot: 'wide' },
+      ],
+    }),
     opts: [{ id: 'up', label: 'Наверх', run: (c, a) => {
       if (c.act2) c.act2.flags.sewer = 0;
       a.flags.sewer = 0;
@@ -496,11 +526,12 @@ const CARDS: Card[] = [
   {
     id: 't1', title: 'Возьми меня в город', who: 'Тимоха',
     when: (c, a) => ad(c, a) >= 6,
-    text: (c) => `${c.act1?.flags.kidScar && !kidIn(c) ? 'Тимоха ушёл от Шрама и пришёл к тебе. ' : ''}Тимоха собрал сумку: «Возьми меня в город. Ты же обещал».`,
+    text: (c) => `${c.act1?.flags.kidScar && !kidIn(c) ? 'Тимоха ушёл от Шрама и пришёл к тебе. ' : ''}Тимоха собрал сумку: «Возьми меня в город. Буду в углу стоять».`,
     scene: (c, f) => kidScene(c, f, [
       { who: null, text: 'У двери стоит Тимоха с потёртой спортивной сумкой', shot: 'wide' },
       { who: 1, text: 'Возьми меня в город. Я буду в углу стоять. Воду носить. Что угодно.', shot: 'over1' },
-      { who: 1, text: 'Ты же обещал.', shot: 'close1' },
+      { who: 0, text: 'Там не крыша, Тимоха. Там люди за деньги калечат.', shot: 'over0' },
+      { who: 1, text: 'Ну так и ты не один будешь. Ты же меня учил!', shot: 'close1' },
     ]),
     opts: [
       { id: 'take', label: 'Взять в угол', run: (c, a) => {
@@ -517,18 +548,21 @@ const CARDS: Card[] = [
   {
     id: 's1', title: 'Сталь в баре', who: 'Сталь',
     when: (c, a) => ad(c, a) >= 12,
-    text: (c) => (c.act2?.ending === 'champ' ? 'Шрам выгнал сына после поражения в финале района. Сталь пьёт один в «Подкове»: «Доволен?»' : 'Сталь пьёт один в «Подкове». Отец с ним не разговаривает: «Чемпион района, а дома — чужой». Смотрит на тебя: «Чего уставился?»'),
+    text: (c) => (c.act2?.ending === 'champ' ? (c.act2.flags.promise ? 'После финала района Шрам с сыном не разговаривает.' : 'Шрам выгнал сына после поражения в финале района.') + ' Сталь пьёт один в «Подкове»: «Доволен?»' : 'Сталь пьёт один в «Подкове». Отец с ним не разговаривает: «Чемпион района, а дома — чужой». Смотрит на тебя: «Чего уставился?»'),
     scene: (c, f) => ({
       map: MAP_BY_ID.bar, a: P(f, 0), b: P(stal(c, f), 1), dist: 2.2,
       lines: [
         { who: null, text: '«Подкова». Поздно. За стойкой один Сталь', shot: 'wide' },
-        { who: 1, text: c.act2?.ending === 'champ' ? 'Доволен? Отец выставил меня за дверь. Сказал — позор семьи.' : 'Чего уставился? Пояс района у меня, а отец всё равно смотрит сквозь меня.', shot: 'over1' },
+        { who: 1, text: c.act2?.ending === 'champ' ? (c.act2.flags.promise ? 'Доволен? Отец не орал. Он молчит. Месяц уже молчит.' : 'Доволен? Отец выставил меня за дверь. Сказал — позор семьи.') : 'Чего уставился? Пояс района у меня, а отец всё равно смотрит сквозь меня.', shot: 'over1' },
         { who: 1, text: 'Всю жизнь он воюет с Михалычем. С покойником. А я так, приложение.', shot: 'close1' },
+        ...(c.act2?.flags.stalTalk ? [{ who: null, text: 'На его руках — твои бинты. Те самые, с пяти утра', shot: 'close1' as const }, { who: 1 as const, text: 'Не отдам. Привык.', shot: 'over1' as const }] : []),
+        { who: 0, text: 'Бармен. Два чая.', shot: 'over0' },
       ],
     }),
     opts: [
       { id: 'gym', label: 'Позвать в свой зал', run: (_c, a) => {
         a.flags.stalFriend = 1;
+        if (_c.act2?.flags.stalTalk) a.flags.stalTrue = 1;
         return { lines: ['Сталь долго молчит, потом кивает: «Только без жалости». Спарринг-партнёр: скорость и техника растут на 10% быстрее'] };
       } },
       { id: 'leave', label: 'Уйти', run: () => ({ lines: ['Сталь остаётся один со стаканом'] }) },
@@ -546,6 +580,8 @@ const CARDS: Card[] = [
     scene: (c, f) => kidScene(c, f, [
       { who: 1, text: 'Слушай… мама болеет. Лекарства — двести долларов. Я отдам. Честно.', shot: 'over1' },
       { who: null, text: 'Он не смотрит в глаза', shot: 'close1' },
+      { who: 0, text: 'Она всё ещё думает про шахматы?', shot: 'over0' },
+      { who: 1, text: 'Я ей уже разряд выиграл. По шахматам.', shot: 'close1' },
     ]),
     opts: [
       { id: 'give', label: 'Дать $200', no: (c) => (c.money < 200 ? 'нужно $200' : null), run: (c, a) => {
@@ -570,6 +606,8 @@ const CARDS: Card[] = [
         { who: null, text: 'Звонит телефон', shot: 'wide' },
         { who: 2, name: '📞 Ника Соколова', text: 'Добрый вечер. Ника Соколова, «Вечерний город». Хочу про вас написать.', shot: 'close0' },
         { who: 2, name: '📞 Ника Соколова', text: 'И ещё. У меня вырезка: финал восемьдесят девятого. Михалыч — Железнов. Судья потом исчез. Вам это ни о чём не говорит?', shot: 'close0' },
+        { who: 0, text: 'Михалыч про это молчал.', shot: 'close0' },
+        { who: 2, name: '📞 Ника Соколова', text: 'Вот и мне интересно — почему.', shot: 'wide' },
       ],
     }),
     opts: [
@@ -587,7 +625,9 @@ const CARDS: Card[] = [
     text: () => 'Тимоха сияет: «Бархат позвал меня на разогрев! Триста долларов за бой!» И смотрит на тебя: «Разрешаешь?»',
     scene: (c, f) => kidScene(c, f, [
       { who: 1, text: 'Бархат позвал меня! На разогрев перед Городским рингом! Триста долларов!', shot: 'over1' },
-      { who: 1, text: 'Маме на лекарства хватит. Ну… разрешаешь?', shot: 'close1' },
+      { who: 0, text: 'У Бархата разогрев — это мясо перед ужином.', shot: 'over0' },
+      { who: 1, text: 'Маме на лекарства хватит. На полгода. Ну… разрешаешь?', shot: 'close1' },
+      { who: null, text: 'Он впервые спрашивает так, будто ты ему отец', shot: 'close0' },
     ]),
     opts: [
       { id: 'yes', label: 'Разрешить', run: (_c, a) => {
@@ -687,7 +727,9 @@ const CARDS: Card[] = [
       lines: [
         { who: null, text: 'Поздно вечером звонит телефон', shot: 'wide' },
         { who: 2, name: '📞 Тимоха', text: 'Это я. Мне соперника поменяли. Завтра. Какой-то… Мясник.', shot: 'close0' },
+        { who: 2, name: '📞 Тимоха', text: 'Я его видел. Он на весах не поместился. Весы заменили.', shot: 'close0' },
         { who: 2, name: '📞 Тимоха', text: 'Да ничего, я справлюсь. Наверное.', shot: 'close0' },
+        { who: null, text: 'Слышно, как он дышит в трубку и не кладёт её', shot: 'wide' },
       ],
     }),
     opts: [
@@ -704,7 +746,8 @@ const CARDS: Card[] = [
         }
         a.flags.kidDone = 1;
         a.flags.kidSafe = 1;
-        return { lines: ['Тимоха долго молчит. Потом: «Ладно. Не пойду». Бархат в ярости — но Тимоха цел'] };
+        a.flags.hard = 1;
+        return { lines: ['Тимоха долго молчит. Потом: «Ладно. Не пойду». Бархат в ярости: твой следующий соперник на ринге будет злее. Но Тимоха цел'] };
       } },
       { id: 'fine', label: '«Справишься»', run: (_c, a) => {
         risk(a, 1, 'Сказал по телефону: «Справишься»');
@@ -763,6 +806,91 @@ const CARDS: Card[] = [
       return { lines: ['Тимоха уехал. Из команды — навсегда'] };
     } }],
   },
+  // Nose or arm: he comes back, and says what he understood.
+  {
+    id: 't9', title: 'Куртка с нашивкой', who: 'Тимоха', gap: 3,
+    when: (c, a) => ((a.flags.kidHurt === 1 && c.day >= (a.flags.hospDay ?? 0) + 8) || (a.flags.kidHurt === 2 && c.day >= (a.flags.hospDay ?? 0) + 22)) && !a.flags.kidGone,
+    text: (_c, a) => `Тимоха вернулся: ${a.flags.kidHurt === 2 ? 'гипс сняли вчера' : 'нос теперь чуть набок'}. В руках — бархатная куртка. Спорол с неё нашивку.`,
+    scene: (c, f, a) => kidScene(c, f, [
+      { who: null, text: a.flags.kidHurt === 2 ? 'Дверь открывает Тимоха. Рука тонкая, белая после гипса' : 'Дверь открывает Тимоха. Нос с горбинкой, как у взрослого', shot: 'wide' },
+      { who: 1, text: 'Аркадий Геннадьевич ни разу не позвонил. Ни разу.', shot: 'over1' },
+      { who: 1, text: 'Он на тебя через меня давил, да? А я думал — талант.', shot: 'close1' },
+      { who: 0, text: 'Талант есть. Просто он тут ни при чём.', shot: 'over0' },
+      ...(a.flags.present ? [{ who: 1 as const, text: 'Ты полотенце кинул. Я сначала злился. Спасибо.', shot: 'close1' as const }] : []),
+    ]),
+    opts: [
+      { id: 'back', label: '«Швабра там же»', run: (c, a) => {
+        a.flags.kidBack = 1;
+        a.flags.kidCorner = 1;
+        addMood(timokha(c), 25);
+        if (!kidIn(c) && c.roster.length < MAX_ROSTER) c.roster.push(timokha(c));
+        return { lines: ['Тимоха снова с тобой. Куртку он отдал дворнику'] };
+      } },
+      { id: 'fair', label: '«Я тоже виноват»', run: (c, a, f) => {
+        a.flags.kidBack = 1;
+        a.flags.kidCorner = 1;
+        addMood(timokha(c), 35);
+        addMood(f, 8);
+        if (!kidIn(c) && c.roster.length < MAX_ROSTER) c.roster.push(timokha(c));
+        return { lines: ['Молчали минут пять. Потом Тимоха: «Лапы держать?» Он снова с тобой'] };
+      } },
+    ],
+  },
+  // Бархат answers for the interview or the book.
+  {
+    id: 'hn', title: 'Чёрные костюмы', who: 'Люди Бархата',
+    when: (c, a) => !!a.flags.hunted && c.day >= (a.flags.huntDay ?? c.day) + 3 && !(a.ch && c.day >= a.ch.nights[2] - 2),
+    forced: true,
+    text: () => 'Вечером дорогу перегораживает чёрная машина. «Аркадий Геннадьевич расстроен. Просил передать лично».',
+    scene: (c, f) => ({
+      map: MAP_BY_ID.alley, a: P(f, 0), b: P(thugOf(c), 1), dist: 3,
+      lines: [
+        { who: null, text: 'Чёрная машина встаёт поперёк дороги. Фары в лицо', shot: 'low', act: (s) => (s.scene!.dist = 2.2) },
+        { who: 1, text: 'Аркадий Геннадьевич расстроен. Он про тебя хорошее думал.', shot: 'over1' },
+        { who: 0, text: 'Пусть напишет опровержение.', shot: 'over0' },
+        { who: 1, text: 'Вот. Пишу.', shot: 'close1' },
+      ],
+    }),
+    opts: [{ id: 'fight', label: 'Драться', run: (c, a, f) => ({ lines: [], fight: { opp: thugOf(c), tier: streetTier('Улица'), title: `${short(f)} против человека Бархата`, after: (_c2, f2, r) => {
+      a.done.push('hn');
+      if (r.won) {
+        f2.fame += 3;
+        addMood(f2, 8);
+        return { lines: ['Машина уехала без водителя — ему пришлось догонять. Весь двор снимал. Известность +3'] };
+      }
+      f2.energy = Math.max(0, energyOf(f2) - 40);
+      addMood(f2, -8);
+      return { lines: ['«Опровержение принято». Энергия −40'] };
+    } } }) }],
+  },
+  // Between the championship's quarter- and semi-final.
+  {
+    id: 'ti', title: 'Титан ест пельмени', who: 'Титан', gap: 2,
+    when: (c, a) => !!a.ch && !a.ch.done && c.day >= a.ch.nights[0] + 2 && c.day < a.ch.nights[1],
+    text: () => 'Полночь, пельменная. За угловым столом один сидит Титан, чемпион города. Кивает на стул напротив.',
+    scene: (c, f) => ({
+      map: MAP_BY_ID.bar, a: P(f, 0), b: P(titanOf(c, f), 1), dist: 2.0,
+      lines: [
+        { who: null, text: 'Полночь. Пельменная почти пустая. Титан ест четвёртую порцию', shot: 'wide' },
+        { who: 1, text: 'Садись. Не бойся, я не на работе.', shot: 'over1' },
+        { who: 1, text: 'Тридцать один бой. Они падают, а я не чувствую, что попал. Понимаешь?', shot: 'close1' },
+        { who: 0, text: 'Понимаю.', shot: 'over0' },
+        { who: 1, text: 'Если дойдёшь до меня — не падай просто так. Ладно?', shot: 'close1' },
+      ],
+    }),
+    opts: [
+      { id: 'word', label: '«Обещаю честный бой»', run: (_c, a, f) => {
+        a.flags.titanWord = 1;
+        addMood(f, 8);
+        return { lines: ['Титан улыбается и двигает к тебе тарелку. Настроение лучше'] };
+      } },
+      { id: 'tell', label: 'Рассказать про книгу ставок', no: (_c, a) => (did(a, 'c4b') ? null : 'книги у тебя нет'), run: (_c, a) => {
+        a.flags.titanDoubt = 1;
+        return { lines: ['Титан перестаёт жевать. «Все тридцать один?» В финале он будет сомневаться в каждом своём ударе'] };
+      } },
+      { id: 'leave', label: 'Уйти молча', run: () => ({ lines: ['Титан смотрит вслед и доедает один'] }) },
+    ],
+  },
   {
     id: 'm1', title: 'Афиша', who: 'Бархат',
     when: (c, a) => (a.wins >= need(a) && ad(c, a) >= POSTER_AT && kidSettled(a)) || ad(c, a) >= POSTER_LATEST,
@@ -781,9 +909,9 @@ const CARDS: Card[] = [
     id: 'bk1', title: 'Кубок Бархата', who: 'Бархат',
     when: (c, a) => !!a.bk && !a.bk.ours && c.day >= a.bk.nights[0] - 3 && c.day <= a.bk.nights[0],
     follow: true,
-    text: (c, a) => `Бархат собирает свой кубок: восемь бойцов города, две субботы (${a.bk!.nights[0] - c.day <= 0 ? 'первая — сегодня' : `первая — через ${a.bk!.nights[0] - c.day} дн.`}). Взнос $${BK_FEE}, призы $${BK_PRIZE[0]} / $${BK_PRIZE[1]}. Победитель получит в чемпионате слабого соперника.`,
+    text: (c, a) => `Бархат собирает свой кубок: восемь бойцов города, две субботы (${bkLate(c, a) ? 'первая уже прошла' : a.bk!.nights[0] - c.day <= 0 ? 'первая — сегодня' : `первая — через ${a.bk!.nights[0] - c.day} дн.`}). Взнос $${BK_FEE}, призы $${BK_PRIZE[0]} / $${BK_PRIZE[1]}. Победитель получит в чемпионате слабого соперника.`,
     opts: [
-      { id: 'join', label: `Записаться ($${BK_FEE})`, no: (c) => (c.money < BK_FEE ? `нужно $${BK_FEE}` : null), run: (c, a, f) => {
+      { id: 'join', label: `Записаться ($${BK_FEE})`, no: (c, a) => (bkLate(c, a) ? 'первый вечер уже прошёл' : c.money < BK_FEE ? `нужно $${BK_FEE}` : null), run: (c, a, f) => {
         c.money -= BK_FEE;
         joinBk(a, f);
         return { lines: ['Ты в сетке Кубка Бархата. В четвертьфинале — его человек'] };
@@ -794,22 +922,23 @@ const CARDS: Card[] = [
   {
     id: 'c1', title: 'Финал восемьдесят девятого', who: 'Николаич и Шрам',
     when: (c, a) => mday(c, a) >= 5,
-    text: () => 'Николаич: «Перед финалом-89 Михалыч сказал Железнову одну фразу. Знают только они двое». Вечером Шрам зовёт к себе: «Он сказал мне — я знаю про ставку. Значит, был в доле. А мой отец сел за долги Лису».',
+    text: () => 'Николаич: «Перед финалом-89 Михалыч сказал Железнову одну фразу. Знают только они двое». Вечером Шрам зовёт к себе: «Он сказал мне — я знаю про ставку. Значит, был в доле. А мой отец сел за долги Старому Лису».',
     scene: (c, f) => scarOffice(c, f),
     opts: [
       { id: 'not', label: '«Михалыч не такой»', run: (_c, a) => {
         a.flags.stood = 1;
-        return { lines: ['Шрам усмехается: «Все так говорят». Сталь смотрит на тебя иначе'] };
+        return { lines: [`Шрам усмехается: «Все так говорят».${a.flags.stalEnemy ? '' : ' Сталь смотрит на тебя иначе'}`] };
       } },
       { id: 'quiet', label: 'Промолчать', run: (_c, a) => {
         // Сталь heard you keep quiet for his father's enemy: Бархат gets your tapes from him.
-        if (a.flags.stalFriend) a.flags.tapes = 1;
-        return { lines: ['Шрам кивает: «Вот и молчи». Сталь отводит глаза'] };
+        // (Not if we gave him our wraps that morning in act 2: he remembers.)
+        if (a.flags.stalFriend && !a.flags.stalTrue) a.flags.tapes = 1;
+        return { lines: [`Шрам кивает: «Вот и молчи».${a.flags.stalFriend ? (a.flags.stalTrue ? ' Сталь ждёт тебя на улице: «Мог бы и заступиться. Ладно. Бинты верну после финала»' : ' Сталь отводит глаза') : ''}`] };
       } },
-      { id: 'prove', label: '«Докажу»', run: (_c, a) => {
+      { id: 'prove', label: '«Докажу»', run: (c, a) => {
         a.flags.stood = 1;
         a.flags.prove = 1;
-        return { lines: ['Шрам: «Докажешь — отдам пояс Михалыча». Цель главы: правда о 1989-м'] };
+        return { lines: [`Шрам: «Докажешь — ${beltHome(c) ? 'приду к тебе в подвал и сам поклонюсь этому поясу' : 'отдам пояс Михалыча'}». Цель главы: правда о 1989-м`] };
       } },
     ],
   },
@@ -836,7 +965,7 @@ const CARDS: Card[] = [
   {
     id: 'c3', title: 'Записка в поясе', who: 'Михалыч',
     when: (c, a) => mday(c, a) >= 15,
-    text: (c, a) => `${c.act1?.ending === 'deal' ? (a.flags.stalFriend ? 'Сталь тайком снял пояс Михалыча со стены отца и принёс тебе. ' : 'Тётя Валя выпросила у Шрама пояс Михалыча — «почистить». ') : ''}В подкладке пояса — сложенный листок: «Лис дал 5000, чтобы я лёг. Не лягу. Малому сказал — пусть дерётся честно. М.»`,
+    text: (c, a) => `${beltHome(c) ? (kidIn(c) ? 'Тимоха вытирал пыль и уронил пояс Михалыча. ' : 'Гвоздь не выдержал: пояс Михалыча упал со стены. ') : a.flags.stalFriend ? 'Сталь тайком снял пояс Михалыча со стены отца и принёс тебе. ' : 'Тётя Валя выпросила у Шрама пояс Михалыча — «почистить». '}В подкладке пояса — сложенный листок: «Лис дал 5000, чтобы я лёг. Не лягу. Малому сказал — пусть дерётся честно. М.»`,
     scene: (c, f) => noteScene(c, f),
     opts: [{ id: 'ok', label: 'Дальше', run: (_c, a) => {
       a.flags.note = 1;
@@ -844,9 +973,9 @@ const CARDS: Card[] = [
     } }],
   },
   {
-    id: 'c4', title: 'Старый Лис', who: 'Охрана',
-    when: (c, a) => mday(c, a) >= 20,
-    text: (_c, a) => `${a.flags.nika && !a.flags.nikaCold ? 'Ника' : 'Николаич'} нашёл Старого Лиса, отца букмекера: загородный дом, у ворот охрана. Книга ставок с 1989 года — у него в сейфе.`,
+    id: 'c4', title: 'Старый Лис', who: 'Охрана', gap: 4,
+    when: (c, a) => mday(c, a) >= 18,
+    text: (_c, a) => `${a.flags.nika && !a.flags.nikaCold ? 'Ника нашла' : 'Николаич нашёл'} Старого Лиса, отца букмекера: загородный дом, у ворот охрана. Книга ставок с 1989 года — у него в сейфе.`,
     opts: [
       { id: 'fight', label: 'Пробиться', run: (c, a, f) => ({ lines: [], fight: guardFight(c, a, f, 0) }) },
       { id: 'pay', label: 'Заплатить охране $500', no: (c) => (c.money < 500 ? 'нужно $500' : null), run: (c, a) => {
@@ -883,7 +1012,7 @@ const CARDS: Card[] = [
       } },
       { id: 'private', label: 'Выслушать Николаича наедине', run: (_c, a) => {
         a.flags.nikSecret = 2;
-        return { lines: ['«Мне было девятнадцать. Я не знал, что в конверте». Он остаётся — и сам расскажет Шраму'] };
+        return { lines: ['«Я был у него секундантом. Сказали — передай, там бинты. Я не знал, что в конверте». Он остаётся — и сам расскажет Шраму'] };
       } },
       { id: 'silent', label: 'Промолчать', run: (_c, a) => {
         a.flags.nikSecret = 3;
@@ -893,18 +1022,24 @@ const CARDS: Card[] = [
   },
   {
     id: 'c5', title: 'Шрам читает', who: 'Шрам',
-    when: (c, a) => mday(c, a) >= 25 && did(a, 'c4b'),
-    text: () => 'Шрам долго читает. Потом снимает пояс со стены: «Тридцать пять лет я ненавидел не того». Кому отдать книгу?',
-    scene: (c, f) => scarReads(c, f),
+    gap: 3,
+    when: (c, a) => mday(c, a) >= 22 && did(a, 'c4b'),
+    text: (c) => `Шрам долго читает. ${beltHome(c) ? 'Потом встаёт' : 'Потом снимает пояс Михалыча со стены и кладёт перед тобой'}: «Тридцать пять лет я ненавидел не того». Кому отдать книгу?`,
+    scene: (c, f, a) => scarReads(c, f, a),
     opts: [
       { id: 'scar', label: 'Отдать Шраму', run: (c, a) => {
         a.flags.bookScar = 1;
+        if (!beltHome(c)) a.flags.beltBack = 1;
         if (a.flags.nikSecret === 3) a.flags.scarLearns = 1;
-        return { lines: ['Шрам — союзник. Финал будут судить честно'] };
+        return { lines: [`Шрам — союзник. Финал будут судить честно${a.flags.beltBack ? '. Пояс Михалыча снова твой' : ''}`] };
       } },
       { id: 'nika', label: 'Отдать Нике', run: (_c, a) => {
         a.flags.bookNika = 1;
-        return { lines: ['Скандал в «Вечернем городе». Финал будут судить честно — но Бархат будет мстить'] };
+        hunt(a, _c);
+        const cold = !!a.flags.nikaCold || !a.flags.nika;
+        a.flags.nikaCold = 0;
+        a.flags.nika = 1;
+        return { lines: [`${cold ? 'Ника: «После того фото я вам не верила. Теперь верю». ' : ''}Скандал в «Вечернем городе». Финал будут судить честно — но Бархат будет мстить`] };
       } },
       { id: 'keep', label: 'Оставить себе: шантаж Бархата', run: (c, a) => {
         c.money += 2000;
@@ -915,7 +1050,8 @@ const CARDS: Card[] = [
   },
   {
     id: 'c6', title: 'Перед чемпионатом', who: 'Шрам, Сталь, тётя Валя',
-    when: (c, a) => mday(c, a) >= 30,
+    gap: 2,
+    when: (c, a) => mday(c, a) >= 28 && (did(a, 'c5') || !did(a, 'c4b')),
     text: (c, a) => c6Text(c, a),
     opts: [
       { id: 'iron', label: 'Готовиться у Шрама', no: (_c, a) => (a.flags.bookScar && !a.flags.scarLearns ? null : 'не про тебя'), run: (c, a) => {
@@ -924,12 +1060,12 @@ const CARDS: Card[] = [
         story(c).flags.iron = 1;
         a.flags.ironFree = 1;
         if (!a.flags.valyaSafe) a.flags.sealed = c.day + 7;
-        return { lines: ['Лучший зал города бесплатно до финала. Сталь держит лапы'] };
+        return { lines: [`Лучший зал города бесплатно до финала. ${a.flags.stalEnemy ? 'Лапы держит сам Шрам' : 'Сталь держит лапы'}`] };
       } },
       { id: 'ok', label: 'Дальше', run: (c, a) => {
         if (!a.flags.valyaSafe) a.flags.sealed = c.day + 7;
         if (a.flags.scarLearns) return { lines: ['Шрам узнал про Николаича сам. Ушёл, хлопнув дверью — и от тебя тоже'] };
-        return { lines: ['До чемпионата — две недели'] };
+        return { lines: [`До четвертьфинала — ${Math.max(0, finalDay(a) - 14 - c.day)} дн.`] };
       } },
     ],
   },
@@ -956,14 +1092,15 @@ const CARDS: Card[] = [
       } },
       { id: 'no', label: 'Вернуть деньги в лицо', run: (_c, a, f) => {
         addMood(f, 15);
-        if (a.flags.owe) a.flags.hunted = 1;
+
         return { lines: [a.flags.owe ? 'Лис вытирает лицо: «Ну смотри». Люди Бархата будут ждать' : 'Лис пожимает плечами: «Дурак»'] };
       } },
     ],
   },
   {
     id: 'am', title: 'Ночь перед финалом', who: 'Люди Бархата',
-    when: (c, a) => !!a.flags.sfWon && did(a, 'l3') && c.day >= finalDay(a) - 1,
+    // Nobody breaks the legs of a man who took the money.
+    when: (c, a) => !!a.flags.sfWon && did(a, 'l3') && !a.flags.sold && c.day >= finalDay(a) - 1,
     forced: true,
     text: (c, a) => (allies(c, a).length ? `У подъезда стоят ${allies(c, a).join(', ')}. Люди Бархата подъехали, посмотрели — и уехали.` : 'У подъезда трое в чёрных костюмах. «Привет от Бархата».'),
     scene: (c, f, a) => (allies(c, a).length ? alliesScene(c, f, a) : (undefined as unknown as SceneSpec)),
@@ -985,7 +1122,7 @@ const CARDS: Card[] = [
         const ch = a.ch!;
         const fin = ch.rounds[2]?.[0];
         if (fin) brDecide(c, ch, fin, fin.a === f.id ? fin.b : fin.a, 'ring');
-        return finish3(c, a, 'sold', ['Лёг во втором раунде. Зал свистит. Тимоха отворачивается']);
+        return finish3(c, a, 'sold', [`Лёг во втором раунде. Зал свистит.${a.flags.kidGone || !kidIn(c) ? '' : ' Тимоха отворачивается'}`]);
       } },
       { id: 'fight', label: 'Драться по-настоящему', run: (_c, a) => {
         a.flags.crossed = 1;
@@ -1005,10 +1142,11 @@ const CARDS: Card[] = [
         a.flags.valyaSafe = 1;
         return { lines: ['Ты заплатил. Тётя Валя: «Пироги по понедельникам — твои»'] };
       } },
+      { id: 'later', label: 'Вернусь позже', run: () => ({ lines: ['Тётя Валя делает вид, что всё в порядке'], stay: true }) },
     ],
   },
   {
-    id: 'k2', title: 'Первая победа Тимохи', who: 'Тимоха', side: true, when: () => false,
+    id: 'k2', title: 'Бой Тимохи', who: 'Тимоха', side: true, when: () => false,
     text: () => 'Тимоха отработал с тобой три вечера. Говорит: «Я готов. Только ты будь в углу».',
     opts: [{ id: 'go', label: 'В угол Тимохи', run: (c, a) => ({ lines: [], fight: kidWinFight(c, a) }) }],
   },
@@ -1065,7 +1203,7 @@ const CARDS: Card[] = [
       { id: 'barkhat', label: 'Рассказать про Бархата', run: (_c, a, f) => {
         f.fame += 4;
         a.flags.sponsor = 1;
-        a.flags.hunted = 1;
+        hunt(a, _c);
         return { lines: ['Разворот: «Кто платит за бои?» Известность +4, спонсор +$100 в неделю. Бархат в ярости'] };
       } },
     ],
@@ -1089,9 +1227,12 @@ const CARDS: Card[] = [
   {
     id: 'dy', title: 'Двор Баяна', who: 'Баян', side: true, when: () => false,
     text: (c) => `Двор-колодец. Баян принимает ставки на ящике: «Ставь на себя, чемпион. Выиграешь — вдвое. Нет денег — запишу в долг».${c.money < 50 ? ' Денег у тебя почти нет.' : ''}`,
-    opts: [50, 200, 500].map((n) => ({
-      id: `s${n}`, label: `Бой, ставка $${n}`, run: (c: Career, a: Act3, f: CareerFighter) => ({ lines: [], fight: yardFight(c, a, f, n) }),
-    })),
+    opts: [
+      ...[50, 200, 500].map((n) => ({
+        id: `s${n}`, label: `Бой, ставка $${n}`, run: (c: Career, a: Act3, f: CareerFighter) => ({ lines: [], fight: yardFight(c, a, f, n) }),
+      })),
+      { id: 'leave', label: 'Уйти', run: () => ({ lines: ['Баян: «Двор никуда не денется»'], stay: true }) },
+    ],
   },
   {
     id: 'dyb', title: 'Баян за долгом', who: 'Баян',
@@ -1102,6 +1243,7 @@ const CARDS: Card[] = [
       { id: 'pay', label: 'Отдать долг', no: (c, a) => (c.money < (a.flags.bayanDebt ?? 0) ? 'не хватает денег' : null), run: (c, a) => {
         c.money -= a.flags.bayanDebt!;
         a.flags.bayanDebt = 0;
+        a.flags.bayanPaid = (a.flags.bayanPaid ?? 0) + 1;
         return { lines: ['Баян пересчитал: «Приходи ещё»'] };
       } },
       { id: 'fight', label: 'Выйти во двор', run: (c, a, f) => ({ lines: [], fight: bayanFight(c, a, f) }) },
@@ -1177,7 +1319,7 @@ export function allies(c: Career, a: Act3): string[] {
   if ((a1.bkJoin || a1.bkRespect) && !a2.bkWar2) out.push('«Железные кони»');
   if ((c.act2?.done.includes('d1') && !a2.desCold) || a2.desHelp) out.push('«Десант»');
   if (a.flags.portFriend) out.push('«Порт»');
-  if (a.flags.bookScar && !a.flags.scarLearns) out.push('Шрам со Сталью');
+  if (a.flags.bookScar && !a.flags.scarLearns) out.push(a.flags.stalEnemy ? 'Шрам' : 'Шрам со Сталью');
   if (a1.kirpichRespect || a2.kirpichGym) out.push('Кирпич');
   return out;
 }
@@ -1211,6 +1353,9 @@ function makeBk(c: Career, a: Act3, f: CareerFighter): Bracket {
   const order = [vel[0], rest[0], rest[1], rest[2], vel[1], rest[3], rest[4], rest[5]];
   return makeBracket('Кубок Бархата', order, null, [s1, s1 + 7, s1 + 7], [3, 3, 5], []);
 }
+
+/** The first night is over, or our place's fight is already decided: too late to sign up. */
+const bkLate = (c: Career, a: Act3) => !a.bk || c.day > a.bk.nights[0] || !!a.bk.rounds[0][0].w;
 
 /** Ours takes the place opposite Бархат's first man. */
 function joinBk(a: Act3, f: CareerFighter): void {
@@ -1281,7 +1426,10 @@ function butcherFight(c: Career, a: Act3, f: CareerFighter): A1Fight {
         const lines = ['Мясник на полу. «Подкова» отбита. Известность +4'];
         if (a.flags.chain) {
           a.flags.chain = 0;
-          lines.push('Ты снимаешь с него свою цепь. И пояс района нашёлся у него в машине');
+          c2.money += 500;
+          lines.push(`Ты снимаешь с него свою цепь.${c2.act2?.ending === 'champ' ? ' Пояс района лежит у него в машине.' : ''} И $500 из бардачка: остатки того, что вынесли в подворотне`);
+          lines.push('Мясник сквозь зубы: «Думаешь, мы сами придумали? Голодный чемпион дешевле стоит. Это Бархат так сказал». Ограбление заказал Бархат');
+          a.flags.knowRob = 1;
         }
         if ((a.flags.kidHurt ?? 0) >= 2) lines.push('Это за Тимоху');
         return { lines };
@@ -1301,22 +1449,32 @@ function guardFight(c: Career, a: Act3, f: CareerFighter, n: number): A1Fight {
     opp: g, tier: streetTier('Загородный дом'), title: `${short(f)} против ${short(g)}`,
     pre: { map: MAP_BY_ID.alley, a: P(f, 0), b: P(g, 1), dist: 3, lines: [{ who: null, text: n === 1 ? 'Ворота лязгнули за спиной. Гусь по ту сторону' : 'Загородный дом Старого Лиса. Ночь', shot: 'low' }] },
     after: (c2, _f2, r) => {
+      // Done either way: without this the card came back a second time after a win.
+      for (const id of ['c4', ...(n === 2 ? ['c4g'] : [])]) if (!a.done.includes(id)) a.done.push(id);
       if (r.won) {
         a.pending = n === 1 ? 'c4g' : 'c4b';
         return { lines: [n === 1 ? 'Первый охранник лежит' : 'Охрана лежит. Дверь в дом открыта'] };
       }
-      a.done.push('c4');
       a.flags.bookLate = c2.day + 5;
       return { lines: ['Не пробился. Через несколько дней Старый Лис сам пришлёт за тобой: «Хочу поговорить»'] };
     },
   };
 }
 
+/** Бархат's best man after Мясник. */
+function thugOf(c: Career): CareerFighter {
+  return club(c, 'velvet').members.filter((m) => m.id !== butcher(c).id).sort((x, y) => rating(y) - rating(x))[0];
+}
+
 function thugFight(c: Career, a: Act3, f: CareerFighter): A1Fight {
-  const thug = club(c, 'velvet').members.filter((m) => m.id !== butcher(c).id).sort((x, y) => rating(y) - rating(x))[0];
+  const thug = thugOf(c);
   return {
     opp: thug, tier: streetTier('У подъезда'), title: `Ночь перед финалом: ${short(f)} против ${short(thug)}`,
-    pre: { map: MAP_BY_ID.alley, a: P(f, 0), b: P(thug, 1), dist: 3, lines: [{ who: 1, text: 'Привет от Бархата. До финала ты дойдёшь хромым.', shot: 'over1' }] },
+    pre: { map: MAP_BY_ID.alley, a: P(f, 0), b: P(thug, 1), dist: 3, lines: [
+      { who: null, text: 'У подъезда трое. Двое отходят к машине, третий снимает часы', shot: 'low', act: (s) => (s.scene!.dist = 2.2) },
+      { who: 1, text: 'Привет от Бархата. До финала ты дойдёшь хромым.', shot: 'over1' },
+      { who: 0, text: 'Часы не потеряй.', shot: 'close0' },
+    ] },
     after: (_c2, f2, r) => {
       a.done.push('am');
       if (r.won) {
@@ -1341,13 +1499,15 @@ export function act3BrFight(c: Career, which: 'bk' | 'ch'): A1Fight | null {
   if (!mine) return null;
   const { m, r } = mine;
   const f = brPerson(c, br, br.ours!);
-  const opp = brPerson(c, br, m.a === f.id ? m.b : m.a);
+  let opp = brPerson(c, br, m.a === f.id ? m.b : m.a);
+  // He knows now that his thirty-one wins were bought: he hesitates.
+  if (a.flags.titanDoubt && opp.name.includes('Титан')) opp = { ...opp, stats: { ...opp.stats, mindSpeed: opp.stats.mindSpeed * 0.92 }, aggression: Math.max(0.2, opp.aggression - 0.15) };
   const fin = which === 'ch' && r === 2;
   if (fin && !a.flags.kidGone && (a.flags.kidCorner || a.flags.cutman || kidIn(c))) addMood(f, 30);
   const tier: Tier = { ...place('ring', br.len[r]), name: br.name };
   const learns = !!a.flags.tapes && (opp.name.includes('Титан') || (!!a.flags.stalEnemy && opp.name.includes('Сталь')));
   return {
-    tapes: learns,
+    tapes: learns, boost: corner(a), who: f,
     opp, tier, title: `${br.name}, ${ROUNDS3[r]}: ${short(f)} против ${short(opp)}`,
     pre: fin ? finalScene(c, f, opp, a) : {
       map: MAP_BY_ID.ring, a: P(f, 0), b: P(opp, 1), dist: 3,
@@ -1381,7 +1541,13 @@ export function act3BrFight(c: Career, which: 'bk' | 'ch'): A1Fight | null {
         } else lines.unshift(won ? `Кубок Бархата: ${ROUNDS3[r]} выигран. ${r === 1 ? 'Финал — сегодня же' : 'Через неделю — полуфинал и финал'}` : `Кубок Бархата: вылет в ${r ? 'полуфинале' : 'четвертьфинале'}`);
         return { lines };
       }
-      if (!won) return finish3(c2, a, 'final', [`Чемпионат города: поражение — ${ROUNDS3[r]}, ${short(opp)}`, ...lines]);
+      if (!won) {
+        a.flags.lostRound = r + 1;
+        a.flags.lostTitan = opp.name.includes('Титан') ? 1 : 0;
+        if (res.won) a.flags.judges = 1;
+        if (r < 2) story(c2).npc.a3beat = opp;
+      }
+      if (!won) return { robbed: res.won, ...finish3(c2, a, 'final', [`Чемпионат города: поражение — ${ROUNDS3[r]}, ${short(opp)}`, ...lines]) };
       if (r === 1) a.flags.sfWon = 1;
       if (r === 2) return finish3(c2, a, 'city', [`Чемпионат города: ${short(opp)} повержен!`, ...lines]);
       return { lines: [`Чемпионат города: ${ROUNDS3[r]} выигран. Через неделю — ${ROUNDS3[r + 1]}`, ...lines] };
@@ -1392,11 +1558,11 @@ export function act3BrFight(c: Career, which: 'bk' | 'ch'): A1Fight | null {
 function c6Text(c: Career, a: Act3): string {
   const out: string[] = [];
   if (a.flags.scarLearns) out.push('Шрам узнал про Николаича сам — из книги, которую ты ему отдал молча. «Ты знал и молчал». Ушёл, хлопнув дверью.');
-  else if (a.flags.bookScar) out.push('Сталь вернулся к отцу. Оба спустились в подвал: «Готовься у нас. Лучший зал города — твой до финала».');
+  else if (a.flags.bookScar) out.push(a.flags.stalEnemy ? 'Пришёл Шрам, один: «Готовься у нас. Лучший зал города — твой до финала. Сын… сын выбрал Бархата».' : 'Сталь вернулся к отцу. Пришли вдвоём: «Готовься у нас. Лучший зал города — твой до финала».');
   if (a.flags.stalEnemy) out.push('Говорят, Сталь у Бархата готовится к чемпионату. И что Бархат купил кассеты с твоими боями.');
   else if (a.flags.stalFriend && !a.flags.stood) out.push('Сталь куда-то пропадал два дня. Вернулся молчаливый.');
   if (!a.flags.valyaSafe) out.push('Тётя Валя плачет: «Бархатные заставили подписать бумагу». Подвал на неделю опечатан: тренировки −20%.');
-  return out.join(' ') || 'До чемпионата две недели. Тихо.';
+  return out.join(' ') || 'До чемпионата считаные дни. Тихо.';
 }
 
 /** The act ends: champion of the city, finalist (or out earlier), or sold. */
@@ -1414,13 +1580,14 @@ function finish3(c: Career, a: Act3, e: Ending3, lines: string[]): { lines: stri
     lines.push(`Акт 3: «Чемпион города». +$${CH_PRIZE}, пояс города. Открыта ступень «Страна»`);
   } else if (e === 'final') {
     addMood(f, -10);
-    lines.push('Акт 3: «Финалист». Николаич: «Ещё год». Реванш — на следующем чемпионате');
+    lines.push(`Акт 3: «${(a.flags.lostRound ?? 1) === 3 ? 'Финалист' : 'Выбыл'}». ${a.flags.nikGone ? 'Ты' : 'Николаич'}: «Ещё год». Реванш — на следующем чемпионате`);
   } else {
     addMood(f, -30);
+    const hadKid = kidIn(c);
     a.flags.kidGone = 1;
     c.roster = c.roster.filter((x) => !x.name.includes('Тимоха'));
     if (!c.roster.some((x) => x.id === c.pick)) c.pick = c.roster[0].id;
-    lines.push('Акт 3: «Продался». Деньги на столе, подвал пустой. Тимоха ушёл. Второй шанс — только на следующем чемпионате');
+    lines.push(`Акт 3: «Продался». Деньги на столе, подвал пустой.${hadKid ? ' Тимоха ушёл.' : ''} Второй шанс — только на следующем чемпионате`);
   }
   return { lines };
 }
@@ -1428,13 +1595,20 @@ function finish3(c: Career, a: Act3, e: Ending3, lines: string[]): { lines: stri
 // ---------- Chapters 2-3: scenes ----------
 
 function scarOffice(c: Career, f: CareerFighter): SceneSpec {
+  const a = act3(c)!;
+  // Сталь is there if he came with us, or still lives at his father's (he won the district).
+  const son = !a.flags.stalEnemy && (!!a.flags.stalFriend || c.act2?.ending !== 'champ');
   return {
-    map: MAP_BY_ID.dojo, a: P(f, 0), b: P(scarOf(c, f), 1), dist: 2.6, extra: { p: P(stal(c, f), 1), side: 1 }, names: { extra: 'Сталь' },
+    map: MAP_BY_ID.dojo, a: P(f, 0), b: P(scarOf(c, f), 1), dist: 2.6, ...(son ? { extra: { p: P(stal(c, f), 1), side: 1 }, names: { extra: 'Сталь' } } : {}),
     lines: [
-      { who: null, text: '«Железный кулак». Кабинет Шрама. На стене — пояс Михалыча', shot: 'wide' },
+      { who: null, text: beltHome(c) ? '«Железный кулак». Кабинет Шрама. На стене пустой крюк: под пояс, который он так и не получил' : '«Железный кулак». Кабинет Шрама. На стене — пояс Михалыча', shot: 'wide' },
+      ...(c.act2?.flags.promise ? [{ who: 1 as const, text: 'Ты сдержал слово тогда, с сыном. Поэтому расскажу. Один раз.', shot: 'over1' as const }] : []),
       { who: 1, text: 'Восемьдесят девятый. Перед гонгом он мне шепнул: «Я знаю про ставку, малой». Знал — значит, был в доле.', shot: 'over1' },
-      { who: 1, text: 'Я проиграл честно. А отца посадили за долги Лису. И люди Лиса оставили мне вот это.', shot: 'close1' },
+      { who: 1, text: 'Я проиграл честно. А через неделю отца посадили за долги Лису. Старому Лису, отцу этого, в очках. И его люди оставили мне вот это.', shot: 'close1' },
       { who: null, text: 'Шрам проводит пальцем по шраму через бровь', shot: 'close1' },
+      { who: 1, text: 'Он учил меня бить джеб. А сам продал финал.', shot: 'close1' },
+      ...(son ? [{ who: 2 as const, text: 'Отец… ты мне этого никогда не рассказывал.', shot: 'group' as const }] : []),
+      { who: null, text: 'Оба смотрят на тебя', shot: 'close0', dur: 2 },
     ],
   };
 }
@@ -1456,6 +1630,9 @@ function noteScene(c: Career, f: CareerFighter): SceneSpec {
     lines: [
       { who: null, text: 'В подкладке пояса что-то шуршит. Сложенный вчетверо листок', shot: 'close0' },
       { who: 'tv', text: 'Лис дал пять тысяч, чтобы я лёг. Не лягу. Малому сказал — пусть дерётся честно. М.', shot: 'close0' },
+      { who: 0, text: '«Я знаю про ставку, малой»…', shot: 'close0' },
+      { who: null, text: 'Он не признавался. Он предупреждал. А Шрам тридцать пять лет слышал другое', shot: 'orbit0' },
+      { who: 0, text: 'Бумажке он не поверит. Нужна книга.', shot: 'close0', act: (s) => s.gesture(s.fighters[0], 'nod', 1) },
     ],
   };
 }
@@ -1467,18 +1644,32 @@ function bookScene(c: Career, f: CareerFighter): SceneSpec {
     lines: [
       { who: null, text: 'Загородный дом. Старик в кресле у камина', shot: 'wide' },
       { who: 1, text: 'Ты от Михалыча? Он единственный, кто тогда не взял.', shot: 'over1' },
+      { who: 0, text: 'А почему все думают, что взял?', shot: 'over0' },
+      { who: 1, text: 'Потому что я так сказал. Мне нужен был злой мальчик, а не честный чемпион. Злых проще продавать.', shot: 'close1' },
       { who: 1, text: 'Мне восемьдесят. Хочу умереть без долгов. Бери.', shot: 'close1' },
-      { who: null, text: 'Книга ставок. 1989. И свежие страницы: все бои Титана', shot: 'close0' },
+      { who: null, text: 'Книга ставок. 1989. И свежие страницы, другим почерком: все бои Титана', shot: 'close0' },
+      { who: null, text: 'А на полях, карандашом: «Конверт отнёс Н. Орлов». Николаич', shot: 'close0' },
     ],
   };
 }
 
-function scarReads(c: Career, f: CareerFighter): SceneSpec {
+function scarReads(c: Career, f: CareerFighter, a: Act3): SceneSpec {
   return {
     map: MAP_BY_ID.dojo, a: P(f, 0), b: P(scarOf(c, f), 1), dist: 2.4,
     lines: [
       { who: null, text: 'Шрам читает долго. Очень долго', shot: 'close1', dur: 3 },
       { who: 1, text: 'Тридцать пять лет я ненавидел не того.', shot: 'close1' },
+      ...(a.flags.nikSecret === 2 && !a.flags.nikGone
+        ? [
+            { who: 2 as const, name: 'Николаич', text: 'Конверт отнёс я, Серёжа. Я думал — бинты. Потом узнал и всю жизнь молчал.', shot: 'close0' as const },
+            { who: null, text: 'Шрам поднимает руку. И опускает', shot: 'close1' as const },
+            { who: 1 as const, text: 'Хватит с нас этого года.', shot: 'over1' as const },
+          ]
+        : []),
+      ...(a.flags.nikSecret === 1 ? [{ who: 1 as const, text: 'Орлова я ударил зря. Он тоже был пешкой. Поздно.', shot: 'over1' as const }] : []),
+      { who: 1, text: 'Я выкупил его долг, чтобы отобрать подвал. У человека, который за меня отказался от пяти тысяч.', shot: 'close1' },
+      { who: 0, text: 'Он бы сказал: руки вверх, голова вниз.', shot: 'over0' },
+      { who: null, text: 'Шрам смеётся. Впервые', shot: 'close1' },
     ],
   };
 }
@@ -1489,7 +1680,8 @@ function weighScene(c: Career, f: CareerFighter, a: Act3): SceneSpec {
     lines: [
       { who: null, text: 'Взвешивание. Чемпионат города', shot: 'wide', act: (s) => (s.scene!.dist = 0.8) },
       { who: 1, text: 'Ты маленький. Мне тебя жалко.', shot: 'over1' },
-      ...(a.flags.tapes ? [{ who: 2 as const, text: 'Прости. Отец говорил — ты меня кинешь. Я кинул первым.', shot: 'group' as const }] : []),
+      { who: 0, text: 'Мне говорили, что я подвальный. Маленьким ещё не называли.', shot: 'over0' },
+      ...(a.flags.tapes ? [{ who: 2 as const, text: a.flags.stalEnemy ? 'Помнишь «Подкову»? Смешно тебе было. Теперь моя очередь.' : 'Прости. Отец говорил — ты меня кинешь. Я кинул первым.', shot: 'group' as const }] : []),
       ...(a.flags.bookNika ? [{ who: null as null, text: 'Вспышки. «Бархатов, это правда про договорные бои?»', shot: 'low' as const }] : []),
     ],
   };
@@ -1509,13 +1701,14 @@ function alliesScene(c: Career, f: CareerFighter, a: Act3): SceneSpec {
 function finalScene(c: Career, f: CareerFighter, opp: CareerFighter, a: Act3): SceneSpec {
   const lines: SceneLine[] = [
     { who: null, text: 'ФИНАЛ ЧЕМПИОНАТА ГОРОДА', shot: 'wide', act: (s) => (s.scene!.dist = 0.9) },
-    { who: null, text: 'В зале все, кого ты встретил за три акта', shot: 'low' },
+    { who: null, text: `На трибунах знакомые лица: ${['тётя Валя с тазиком', c.act1?.flags.kirpichRespect ? 'Кирпич в пиджаке' : 'Гусь с чаем', ...allies(c, a).filter((x) => x.startsWith('«')).slice(0, 2)].join(', ')}`, shot: 'low' },
   ];
   if (!a.flags.kidGone && (a.flags.kidCorner || a.flags.cutman || kidIn(c)))
     lines.push({ who: 2, name: 'Тимоха', text: (a.flags.kidHurt ?? 0) >= 3 ? 'Бинтую. Не дёргайся. За нас двоих.' : 'Бинтую. За нас двоих.', shot: 'close0' });
   if (!a.flags.nikGone && c.act2?.flags.mentor) lines.push({ who: 2, name: 'Николаич', text: 'Левое плечо. И не слушай их.', shot: 'close0' });
   if (!opp.name.includes('Титан')) lines.push({ who: null, text: 'Титан выбыл! В финале — другой', shot: 'over1' });
-  else lines.push({ who: 1, text: 'Тридцать одна победа. Ты будешь тридцать второй.', shot: 'over1' });
+  else lines.push({ who: 1, text: a.flags.titanDoubt ? 'Я прочитал ту книгу. Дай мне хоть одну настоящую.' : a.flags.titanWord ? 'Ты обещал. Не падай просто так.' : 'Тридцать одна победа. Ты будешь тридцать второй.', shot: 'over1' });
+  if (a.flags.knowRob) lines.push({ who: 2, text: 'Без обид за подворотню. Бизнес.', shot: 'group' }, { who: 0, text: 'Потом поговорим.', shot: 'close0' });
   return { map: MAP_BY_ID.ring, a: P(f, 0), b: P(opp, 1), dist: 2.6, extra: { p: P(barkhat(c, f), 1), side: 1.3 }, names: { extra: 'Бархат' }, lines };
 }
 
@@ -1524,32 +1717,66 @@ export function ending3Scene(c: Career, f: CareerFighter, e: Ending3): SceneSpec
   const a = act3(c)!;
   if (e === 'city')
     return {
-      map: MAP_BY_ID.ring, a: P(f, 0), b: P(t, 1), dist: 2.4, extra: { p: P(a.flags.bookScar && !a.flags.scarLearns ? scarOf(c, f) : nik(c, f), 1) }, names: { extra: a.flags.bookScar && !a.flags.scarLearns ? 'Шрам' : 'Николаич' },
+      map: MAP_BY_ID.ring, a: P(f, 0), b: P(t, 1), dist: 2.4, extra: { p: P(a.flags.bookScar && !a.flags.scarLearns ? scarOf(c, f) : a.flags.nikGone ? kirpich(c, f) : nik(c, f), 1) }, names: { extra: a.flags.bookScar && !a.flags.scarLearns ? 'Шрам' : a.flags.nikGone ? 'Кирпич' : 'Николаич' },
       start: (s) => {
         s.knockDown(s.fighters[1], 'нокаут', 'back', 'l');
         s.startAction(s.fighters[0], 'victory', { dur: 1e9 });
       },
       lines: [
         { who: null, text: 'ЧЕМПИОН ГОРОДА', shot: 'orbit0', act: (_s, fx) => fx.belt(0) },
-        { who: 2, text: a.flags.bookScar && !a.flags.scarLearns ? 'Пояс Михалыча повешу у тебя в подвале. Он бы хотел, чтоб ты.' : 'Михалыч бы гордился. Я — горжусь.', shot: 'group' },
+        { who: 1, text: a.flags.titanDoubt ? 'Спасибо. Тридцать один раз меня обманывали. Сегодня — нет.' : a.flags.titanWord ? 'Ты слово сдержал. Не упал.' : 'Наконец-то. Настоящий.', shot: 'low' },
+        { who: 2, text: a.flags.bookScar && !a.flags.scarLearns ? 'Повесь его рядом с поясом Михалыча. Там как раз есть гвоздь. Я сам забивал, в восемьдесят шестом.' : 'Михалыч бы гордился. Я — горжусь.', shot: 'wide' },
+        ...(a.flags.kidGone ? [] : a.flags.cutman ? [{ who: 2 as const, name: 'Тимоха', text: 'Я же говорил — за нас двоих! Кто-нибудь, подержите костыль!', shot: 'orbit0' as const }] : kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Мама в зале! Она всё знает! Она сказала — хорошие шахматы!', shot: 'orbit0' as const }] : []),
+        ...(a.flags.crossed ? [{ who: null as null, text: 'Лис в первом ряду рвёт билеты. Его десять тысяч у тебя в кармане', shot: 'low' as const }] : []),
         ...(a.flags.bookScar || a.flags.bookNika ? [{ who: null as null, text: 'Бархата уводят из зала двое в форме', shot: 'low' as const }] : []),
-        { who: null, text: 'Телеграмма: «Чемпионат страны. Ждём». И где-то в столице звонит телефон Бархата', shot: 'wide' },
+        { who: null, text: a.flags.bookScar || a.flags.bookNika ? 'Телеграмма: «Чемпионат страны. Ждём». Внизу приписка от руки: «Бархат — это ещё не самое страшное»' : 'Телеграмма: «Чемпионат страны. Ждём». И где-то в столице звонит телефон Бархата', shot: 'wide' },
       ],
     };
-  if (e === 'final')
+  const oldMan = a.flags.nikGone ? null : { who: 2 as const, name: 'Николаич', text: 'Ещё год. Слышишь? Михалыч свой первый тоже проиграл.', shot: 'top' as const };
+  if (e === 'final' && a.flags.judges)
     return {
-      map: MAP_BY_ID.ring, a: P(f, 0), b: P(t, 1), dist: 1.6,
+      map: MAP_BY_ID.ring, a: P(f, 0), b: P(t, 1), dist: 1.4, extra: { p: P(barkhat(c, f), 1), side: 1.2 }, names: { extra: 'Бархат' },
+      lines: [
+        { who: null, text: 'Судья смотрит в карточку. Потом на Бархата. Поднимает руку Титана', shot: 'wide' },
+        { who: null, text: 'Зал свистит так, что дрожат лампы', shot: 'low' },
+        { who: 1, text: 'Я проиграл. Все видели. Я — видел.', shot: 'over1' },
+        { who: 2, text: 'Титан, рот закрой. Улыбайся.', shot: 'group' },
+        { who: null, text: 'Титан снимает пояс и кладёт его на канвас между вами', shot: 'low' },
+        ...(oldMan ? [oldMan] : []),
+      ],
+    };
+  if (e === 'final') {
+    const by = a.flags.lostTitan ? t : a.flags.lostRound ? story(c).npc.a3beat : undefined;
+    // Not beaten in the ring at all: he never came out.
+    if (!by && !a.flags.lostTitan)
+      return {
+        map: home(c), a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
+        lines: [
+          { who: null, text: 'В зале трижды назвали твоё имя. Никто не вышел', shot: 'wide' },
+          { who: 0, text: 'Я не дошёл.', shot: 'close0' },
+          ...(oldMan ? [{ ...oldMan, shot: 'close0' as const }] : []),
+        ],
+      };
+    return {
+      map: MAP_BY_ID.ring, a: P(f, 0), b: P(by ?? t, 1), dist: 1.6,
       start: (s) => s.knockDown(s.fighters[0], 'нокаут', 'back', 'l'),
       lines: [
-        { who: 1, text: 'Ты первый, с кем мне было страшно.', shot: 'low' },
-        { who: null, text: 'Николаич: «Ещё год»', shot: 'top' },
+        a.flags.lostTitan
+          ? { who: 1, text: 'Ты первый, с кем мне было страшно.', shot: 'low' }
+          : { who: 1, text: 'Дальше пойду я. Без обид, подвальный.', shot: 'low' },
+        ...(a.flags.lostTitan ? [{ who: null, text: 'Титан подаёт руку. Зал встаёт', shot: 'low' as const }] : [{ who: null, text: 'Лампы под потолком. Счёт где-то далеко', shot: 'top' as const }]),
+        ...(oldMan ? [oldMan] : []),
+        ...(kidIn(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Я полотенце не кинул. Ты бы мне не простил.', shot: 'top' as const }] : []),
       ],
     };
+  }
   return {
     map: home(c), a: P(f, 0), b: P(f, 1), dist: 2.4, hide: [false, true],
     lines: [
-      { who: null, text: 'Деньги на столе. Подвал пустой', shot: 'wide' },
-      { who: null, text: 'Кассета Михалыча в мусорном ведре', shot: 'close0' },
+      { who: null, text: 'Деньги на столе. Дома пусто', shot: 'wide' },
+      { who: null, text: 'На крючке нет сумки Тимохи. Осталась записка: «Полотенце постирал. Т.»', shot: 'close0' },
+      { who: null, text: 'Кассета Михалыча в мусорном ведре. Кто-то туда её положил. Наверное, ты', shot: 'low' },
+      { who: 0, text: 'Руки вверх… голова…', shot: 'close0' },
     ],
   };
 }
@@ -1592,14 +1819,19 @@ function kidWinFight(c: Career, a: Act3): A1Fight {
   const opp = makeFighter(Math.max(0.01, levelOf(k) - 0.04), 0.4, classOf(k));
   return {
     opp, who: k, tier: { ...place('bar', 1), name: '«Подкова»' }, title: `Тимоха против ${short(opp)}`,
-    pre: kidScene(c, main(c), [{ who: 1, text: 'Руки вверх, голова вниз. Руки вверх, голова вниз…', shot: 'close1' }], MAP_BY_ID.bar),
+    pre: kidScene(c, main(c), [
+      { who: null, text: '«Подкова». Тимоха третий раз перевязывает бинты', shot: 'wide' },
+      { who: 1, text: 'Руки вверх, голова вниз. Руки вверх, голова вниз…', shot: 'close1' },
+      { who: 0, text: 'Дыши.', shot: 'over0' },
+      { who: 1, text: 'А, точно. Ещё дышать.', shot: 'close1' },
+    ], MAP_BY_ID.bar),
     after: (_c2, k2, r) => {
       a.done.push('k2');
       if (r.won) {
         a.flags.kidWin = 1;
         addMood(k2, 30);
         k2.fame += 3;
-        return { lines: ['Тимоха победил! Первая победа. Он остаётся в команде насовсем — и смотрит на тебя, как ты когда-то на Михалыча'] };
+        return { lines: [`Тимоха победил! ${c.act2?.flags.kidWon ? 'Крыша была не случайностью' : 'Первая победа'}. Он остаётся в команде насовсем — и смотрит на тебя, как ты когда-то на Михалыча`] };
       }
       a.flags.kidTrain = 0;
       return { lines: ['Тимоха проиграл, но не сломался: «Ещё три вечера — и снова»'] };
@@ -1730,21 +1962,38 @@ function sideAct(c: Career, a: Act3, f: CareerFighter, id: string): { lines: str
   return { lines: [] };
 }
 
+/** Cards that may open more than once. */
+const AGAIN = ['dyb', 'dy'];
+
 const BY = Object.fromEntries(CARDS.map((x) => [x.id, x]));
 
 // ---------- What the career calls ----------
 
+/** Saves from when one could sign up after the first fight was counted: a man no longer in the
+ * draw had won it. His place goes to the other man of that fight. */
+function mendBk(c: Career, br: Bracket): void {
+  const m = br.rounds[0][0];
+  if (!m.w || m.w === m.a || m.w === m.b) return;
+  const gone = m.w;
+  for (const x of br.rounds.flat()) {
+    if (x.a === gone) x.a = m.a;
+    if (x.b === gone) x.b = m.a;
+    if (x.w === gone) x.w = m.a;
+  }
+}
+
 export function act3Check(c: Career): string[] {
   const out = ensureAct3(c);
   const a = act3(c);
+  if (a?.bk) mendBk(c, a.bk);
   if (!a || a.pending || (a.ending && did(a, 'end'))) return out;
   if (a.ending) {
     a.pending = 'end';
     return out;
   }
   // A scene every 5 days at most, unless it cannot wait or goes on from the last one.
-  const rest = c.day - (a.flags.lastCard ?? -99) < GAP3;
-  const card = CARDS.find((x) => !did(a, x.id) && (!rest || x.forced || x.follow) && x.when(c, a));
+  const since = c.day - (a.flags.lastCard ?? -99);
+  const card = CARDS.find((x) => !did(a, x.id) && (since >= (x.gap ?? GAP3) || x.forced || x.follow) && x.when(c, a));
   if (card) {
     a.pending = card.id;
     // A follow-up comes at once but pushes the next scene back too.
@@ -1796,16 +2045,16 @@ export function act3Card(c: Career): Act1Card | null {
   if (a.pending === 'end') {
     const e = a.ending!;
     return {
-      id: 'end', title: e === 'city' ? 'Чемпион города' : e === 'final' ? 'Финалист' : 'Продался', who: e === 'city' ? 'Город' : e === 'final' ? 'Титан' : 'Лис',
+      id: 'end', title: e === 'city' ? 'Чемпион города' : e === 'final' ? ((a.flags.lostRound ?? 1) === 3 ? (a.flags.judges ? 'Украденный финал' : 'Финалист') : 'Чемпионат проигран') : 'Продался', who: e === 'city' ? 'Город' : e === 'final' ? (a.flags.lostTitan ? 'Титан' : 'Чемпионат города') : 'Лис',
       text: e === 'city' ? 'Пояс города твой.' : e === 'final' ? 'Чемпионат города проигран. Будет следующий.' : 'Деньги на столе. Подвал пустой.',
-      film: true, watched: a.seen.includes('end'), forced: false,
+      film: true, watched: a.seen.includes('end'), forced: true,
       opts: [{ id: 'close', label: 'Акт 3 пройден', no: null }],
     };
   }
   const card = BY[a.pending];
   const scene = card.scene && !(card.id === 'am' && !allies(c, a).length);
   return {
-    id: card.id, title: card.title, who: card.who, text: card.text(c, a, f), forced: !!card.forced,
+    id: card.id, title: card.title, who: card.who, text: card.text(c, a, f), forced: !!card.forced || waited(c, a.flags.lastCard),
     film: !!scene, watched: a.seen.includes(card.id),
     opts: card.opts.map((o) => ({ id: o.id, label: o.label, no: o.no?.(c, a, f) ?? null })).filter((o) => o.no !== 'не про тебя'),
   };
@@ -1843,7 +2092,8 @@ export function act3Choose(c: Career, opt: string): { lines: string[]; fight?: A
   const id = a.pending;
   a.pending = null;
   const r = o.run(c, a, f);
-  if (!r.fight && !a.done.includes(id)) a.done.push(id);
+  // Баян and his yard come back as often as there is a stake or a debt.
+  if (!r.fight && !a.done.includes(id) && !AGAIN.includes(id) && !r.stay) a.done.push(id);
   c.log.unshift(...r.lines.map((x) => `🎬 ${x}`));
   storyNote(c, r.lines);
   if (!a.pending && !r.fight) act3Check(c);
@@ -1866,9 +2116,15 @@ export function act3FightDone(c: Career, f: CareerFighter, fight: A1Fight, r: Fi
 /** Buttons on the goal card: the ring on Fridays, a call-out midweek, «Подземка», a visit. */
 export function act3Buttons(c: Career): { id: string; label: string; no: string | null }[] {
   const a = act3(c);
-  if (!a || a.ending || !a.start || a.pending) return [];
+  if (!a || a.ending || !a.start) return [];
   const f = main(c);
   const out: { id: string; label: string; no: string | null }[] = [];
+  if (a.pending) {
+    // A scene waits on the TV: only the tournament's fight nights stay in sight.
+    if (a.bk && brTonight(c, a.bk) >= 0) out.push({ id: 'br_bk', label: `🏆 Кубок Бархата · ${brMine(c, a.bk) ? 'твой бой сегодня!' : 'вечер боёв'}`, no: null });
+    if (a.ch && !a.ch.done && brTonight(c, a.ch) >= 0) out.push({ id: 'br_ch', label: `🏆 Чемпионат города · ${brMine(c, a.ch) ? 'твой бой сегодня!' : 'вечер боёв'}`, no: null });
+    return out;
+  }
   if (a.flags.sewer && did(a, 'u1') && (a.flags.under ?? 0) < 2)
     out.push({ id: 'under', label: '🚇 Бой в «Подземке» ($150)', no: a.flags.underDay === c.day ? 'сегодня уже дрался' : cannot(c, f, 1, 20) });
   if (did(a, 'b1') && !a.m) {

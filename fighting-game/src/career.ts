@@ -211,8 +211,9 @@ export const MAX_ROSTER = 4;
 // ---------- People ----------
 
 const FIRST = ['Антон', 'Егор', 'Никита', 'Сергей', 'Денис', 'Арсен', 'Эрик', 'Глеб', 'Игорь', 'Артём', 'Дима', 'Саша', 'Руслан', 'Тимур', 'Миша', 'Гоша', 'Костя', 'Олег', 'Вадим', 'Стас', 'Рома', 'Женя', 'Леха', 'Марат', 'Самир', 'Паша', 'Ярик', 'Федя', 'Гена', 'Влад', 'Ильдар', 'Борис'];
-const LAST = ['Белов', 'Сафин', 'Гусев', 'Жуков', 'Абрамов', 'Котов', 'Назаров', 'Пахомов', 'Ветров', 'Крюков', 'Шаталов', 'Гром', 'Бурков', 'Соколов', 'Рябов', 'Лисин', 'Каримов', 'Зуев', 'Медведев', 'Орлов', 'Ткач', 'Седых', 'Ковалёв', 'Мамаев', 'Чернов', 'Воронин', 'Хан', 'Дубов'];
-const NICK = ['Молот', 'Шрам', 'Тень', 'Бетон', 'Лис', 'Кувалда', 'Пуля', 'Сквозняк', 'Медведь', 'Гвоздь', 'Ворон', 'Зубило', 'Дизель', 'Призрак', 'Кирпич', 'Скат', 'Ураган', 'Лом', 'Пёс', 'Монах'];
+const LAST = ['Белов', 'Сафин', 'Гущин', 'Жуков', 'Абрамов', 'Котов', 'Назаров', 'Пахомов', 'Ветров', 'Крюков', 'Шаталов', 'Гром', 'Бурков', 'Соколов', 'Рыбин', 'Лыков', 'Каримов', 'Зуев', 'Медведев', 'Огарёв', 'Ткач', 'Седых', 'Ковалёв', 'Мамаев', 'Чернов', 'Воронин', 'Хан', 'Дубов'];
+/** (No names of the story's people here: Шрам, Лис, Кирпич, Гусев, Орлов...) */
+const NICK = ['Молот', 'Шило', 'Тень', 'Бетон', 'Барс', 'Кувалда', 'Пуля', 'Сквозняк', 'Медведь', 'Гвоздь', 'Ворон', 'Зубило', 'Дизель', 'Призрак', 'Наждак', 'Скат', 'Ураган', 'Лом', 'Пёс', 'Монах'];
 
 interface Story {
   text: string;
@@ -853,9 +854,15 @@ export function buy(c: Career, f: CareerFighter): string | null {
   return null;
 }
 
+/** In the draw of a story tournament or the cup that still runs: he cannot leave the team now. */
+export function signedUp(c: Career, f: CareerFighter): boolean {
+  const cp = c.ladder?.cup;
+  return (!!cp && !cp.done && cp.ours === f.id) || [c.act3?.bk, c.act3?.ch].some((b) => !!b && !b.done && b.ours === f.id);
+}
+
 export function sell(c: Career, f: CareerFighter): string | null {
   if (c.roster.length <= 1) return 'Нельзя остаться без бойцов';
-  if (c.tour?.fighter === f.id) return 'Боец на турнире';
+  if (c.tour?.fighter === f.id || signedUp(c, f)) return 'Боец записан в турнир';
   const price = Math.round(value(f) * 0.6);
   c.money += price;
   c.roster = c.roster.filter((x) => x !== f);
@@ -1120,6 +1127,9 @@ export function ensureWorld(c: Career): void {
   c.rel ??= {};
   c.news ??= [];
   for (const f of c.roster) f.elo ??= eloOf(f);
+  // Old saves: strangers of the world no longer share a name with the story's people.
+  const RENAME: Record<string, string> = { '«Шрам»': '«Шило»', '«Лис»': '«Барс»', '«Кирпич»': '«Наждак»' };
+  for (const f of [...c.world, ...(c.market ?? [])]) f.name = f.name.replace(/«(Шрам|Лис|Кирпич)»/, (x) => RENAME[x]);
   // Weight classes (also for saves from before them): every class full enough, with a belt.
   if (!c.belts) {
     const taken = new Set(c.world.map(short));

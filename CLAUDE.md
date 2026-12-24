@@ -506,6 +506,27 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   `portFriend` (an ally), Ника's interviews (fame, sponsor +$100 on Mondays; telling about Бархат =
   `hunted`), Кирпич's first honest fight (win = strength x1.1, `kirpichPads`), Баян's yard (fights
   with a stake $50/200/500, a loss beyond the money = debt; a week later forced 'dyb').
+- **Polishing pass** (user: comb the game, find and fix bugs yourself, more lines, fix the story's holes;
+  source before it = commit e89ef99, playable copy «Арена скорости — бекап 24.12»). Facts to keep:
+  1989: Старый Лис (father of Лис in glasses) offered Михалыч $5000 to lie down, he refused and warned
+  Железнов («я знаю про ставку»); Николаич (his second, about 28 then) carried the envelope, thinking
+  it held wraps; Старый Лис lied to Железнов (Шрам), whose father went to jail over debts to him.
+  Михалыч's belt is on Шрам's wall only if act 1 ended lost/deal (`beltHome`); the robbery was ordered
+  by Бархат (`knowRob`). Act 1: side cards get their own days (`lastSide`, at most one in 4 days, do not
+  delay real scenes). Act 2: the wager with Шрам (win = the district and the keys, lose = leave), cards
+  `kd` (Тимоха met late), `x1` Сталь at 5 am, `x2` Шрам's request (`promise`), `lx`. Act 3: cards `t9`
+  (Тимоха comes back after nose/arm), `hn` (Бархат's men after the interview/book, `hunt()`), `ti`
+  (Титан between the championship nights: `titanWord` / `titanDoubt` = he hesitates in the final);
+  `cutman` = cardio x1.08 (`A1Fight.boost`); `robbed` = judges took a won final; endings by the round
+  lost. `Card.gap` = days since the last scene if not `GAP3`.
+  A scene left on the TV for 3 days opens by itself (`waited`), act ends are forced. `main(c)` in
+  story.ts is never Тимоха. World names no longer repeat the story's (Шрам, Лис, Кирпич...).
+  `signedUp`: a man in a running draw cannot be sold or leave.
+  Cutscene wide/low shots: `wideSpot`/`wideAngle` turn the camera round until both men fit (on an upright
+  phone the side view showed an empty wall). Food uses data-act 'buyfood' ('buy' = hiring).
+  Tools: `scenecheck [runs] [dump]` plays acts 1-3 and reads every text and film (broken text, hidden
+  speakers, unreachable cards). A UI monkey (Playwright, random taps with fights and films stubbed)
+  found the menu bugs; worth rewriting when menus change (count page errors, days, act progress).
 - District clubs (stage 2, user: no wrestlers, Russian boxers etc., recognisable looks):
   «Железный кулак» (Шрам's, Thai, skin `ironfist`: black/gold), «Красный Октябрь» (Soviet
   boxing school, `sovboxer`: red vest + trunks, white boots), «Десант» (veterans, `vdv`:

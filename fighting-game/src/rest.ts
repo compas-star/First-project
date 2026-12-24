@@ -18,9 +18,9 @@ export interface RestOpts {
 }
 
 export const RESTS: Record<RestId, { name: string; desc: string; said: string }> = {
-  breath: { name: 'Отдышаться', desc: 'Дыхания хватит на раунд. Голову и ноги не лечит', said: 'продышался' },
-  ice: { name: 'Лёд и полотенце', desc: 'Проходит голова, меньше болят ноги. Сил чуть меньше', said: 'голова ясная' },
-  fire: { name: 'Разозлить', desc: 'Бьёт сильнее и чаще. Быстрее устанет, хуже защита', said: 'сейчас я его' },
+  breath: { name: 'Отдышаться', desc: 'Выдохся — вернёт силы. Свежему почти без пользы', said: 'продышался' },
+  ice: { name: 'Лёд и полотенце', desc: 'Лечит голову и ноги. Целому не нужно', said: 'голова ясная' },
+  fire: { name: 'Разозлить', desc: 'Бьёт сильнее. Годится свежему: усталый выдохнется, битый откроется', said: 'сейчас я его' },
   tip: { name: 'Подсказать, куда бить', desc: 'Угадал слабое место — удары тяжелее. Не угадал — раунд насмарку', said: 'понял, туда и бью' },
 };
 
@@ -71,10 +71,10 @@ export function bestRest(f: Fighter): { id: RestId; spot?: Spot } {
   const he = shape(f.enemy);
   const spot = weakSpot(f.enemy) ?? undefined;
   const score: Record<RestId, number> = {
-    breath: me.wind * 0.8 + me.body * 0.4,
-    ice: me.head * 1.1 + me.legs * 0.8,
-    fire: 0.25 + 0.5 * (he.wind - me.wind) - me.head * 0.5,
-    tip: spot ? 0.15 + he[spot] * 0.8 : 0,
+    breath: me.wind * 1.1 - 0.35 + me.body * 0.2,
+    ice: me.head * 0.9 + me.legs * 0.8,
+    fire: 0.45 - me.wind * 0.6 - me.head * 0.6,
+    tip: spot ? 0.12 + he[spot] * 0.5 : 0,
   };
   const id = (Object.keys(score) as RestId[]).sort((a, b) => score[b] - score[a])[0];
   return { id, spot };
@@ -83,32 +83,39 @@ export function bestRest(f: Fighter): { id: RestId; spot?: Spot } {
 /** His parameters before the first break: every choice lasts one round. */
 const BASE = new WeakMap<Fighter, Partial<FighterParams>>();
 
-/** The bell for the new round has rung (Sim.nextRound): what the corner did for him. */
-export function applyRest(sim: Sim, f: Fighter, id: RestId | null, spot?: Spot, right = false, o: RestOpts = {}): void {
+/**
+ * The bell for the new round has rung (Sim.nextRound): what the corner did for him. How much it gives depends
+ * on his shape at the end of the last round (`me`), the other man's for a tip (`he`): the bars the player saw.
+ */
+export type Shape = ReturnType<typeof shape>;
+export function applyRest(sim: Sim, f: Fighter, id: RestId | null, me: Shape, he: Shape, spot?: Spot, right = false, o: RestOpts = {}): void {
   const p = f.p;
-  const was = BASE.get(f) ?? { strength: p.strength, cardio: p.cardio, skill: p.skill, aggression: p.aggression, roundPlan: p.roundPlan };
+  const was = BASE.get(f) ?? { strength: p.strength, cardio: p.cardio, skill: p.skill, aggression: p.aggression, bodySpeed: p.bodySpeed, roundPlan: p.roundPlan };
   BASE.set(f, was);
   Object.assign(p, was);
   const has = (t: string) => !!o.traits?.includes(t);
+  const tired = Math.max(0, me.wind - 0.3);
   if (id === 'breath') {
-    p.cardio = (p.cardio ?? 1) * (has('lazy') ? 1.3 : 1.22);
-    f.wear *= 0.6;
-    f.bodyHurt *= 0.7;
+    p.cardio = (p.cardio ?? 1) * (1 + (has('lazy') ? 0.4 : 0.3) * tired);
+    f.wear *= 1 - 0.7 * tired;
+    f.bodyHurt *= 0.8;
     f.stamina = 1 - 0.5 * f.bodyHurt - 0.35 * f.wear;
   } else if (id === 'ice') {
-    const k = o.cutman ? 0.45 : 0.6;
+    const k = o.cutman ? 1.4 : 1;
     f.daze *= 0.3;
-    f.trauma *= k;
-    f.limbDmg.lLeg *= k + 0.1;
-    f.limbDmg.rLeg *= k + 0.1;
-    f.stamina -= 0.08;
+    f.trauma *= 1 - 0.5 * k;
+    f.limbDmg.lLeg *= 1 - 0.5 * k;
+    f.limbDmg.rLeg *= 1 - 0.5 * k;
+    p.bodySpeed *= 1 + k * (0.1 * me.head + 0.08 * me.legs);
+    p.skill *= 1 + 0.2 * k * me.head;
+    f.stamina -= 0.05;
   } else if (id === 'fire') {
-    p.strength *= has('hothead') ? 1.16 : 1.1;
-    p.aggression = Math.min(1, p.aggression + 0.2);
-    p.skill *= has('hothead') ? 0.9 : 0.95;
-    p.cardio = (p.cardio ?? 1) * 0.85;
+    p.strength *= has('hothead') ? 1.3 : 1.2;
+    p.aggression = Math.min(1, p.aggression + 0.08);
+    p.skill *= 1 - (has('hothead') ? 0.4 : 0.25) * me.head;
+    p.cardio = (p.cardio ?? 1) * (1.05 - 0.4 * tired);
   } else if (id === 'tip' && spot) {
-    p.strength *= right ? (has('loyal') ? 1.18 : 1.14) : 0.94;
+    p.strength *= right ? 1.12 + (has('loyal') ? 0.65 : 0.5) * he[spot] : 0.85;
     const plan = [...(p.roundPlan ?? [])];
     while (plan.length < sim.round) plan.push('auto');
     plan[sim.round - 1] = SPOTS[spot].plan;

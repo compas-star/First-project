@@ -31,12 +31,12 @@ RAPIER.init().then(() => {
       const [f, e] = sim.fighters;
       for (const m of [f, e]) {
         const h = Math.random();
-        m.wear = 0.1 + 0.3 * Math.random();
+        m.wear = 0.05 + 0.2 * Math.random();
         m.trauma = 0.5 * h * Math.random();
         m.daze = 0.6 * h * Math.random();
         m.bodyHurt = 0.6 * Math.random() ** 2;
         m.limbDmg.lLeg = m.legLimit * 0.9 * Math.random() ** 2;
-        m.stamina = 0.15 + 0.5 * Math.random();
+        m.stamina = 0.1 + 0.7 * Math.random();
       }
       sim.betweenRounds = true;
       let us = 0, them = 0;
@@ -51,8 +51,9 @@ RAPIER.init().then(() => {
           const r = rivalRest(sim, e);
           const ok = !!c?.spot && spotRight(e, c.spot), rok = !!r.spot && spotRight(f, r.spot);
           if (c) t.picks[c.id] = (t.picks[c.id] ?? 0) + 1;
+          const A = shape(f), B = shape(e);
           sim.nextRound();
-          applyRest(sim, f, c?.id ?? null, c?.spot, ok); applyRest(sim, e, r.id, r.spot, rok);
+          applyRest(sim, f, c?.id ?? null, A, B, c?.spot, ok); applyRest(sim, e, r.id, B, A, r.spot, rok);
         }
         sim.step(sim.stepSize()); sim.events.length = 0;
       }

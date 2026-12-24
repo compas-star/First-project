@@ -844,7 +844,7 @@ function showRound(): void {
 function restMenu(spots: boolean): void {
   const b = (attr: string, name: string, desc = '') => `<button type="button" ${attr}><span>${name}</span>${desc ? `<small>${desc}</small>` : ''}</button>`;
   if (!spots) {
-    $('restPick').innerHTML = (Object.keys(RESTS) as RestId[]).map((id) => b(`data-rest="${id}"`, RESTS[id].name, id === 'ice' && cutman() ? 'Тимоха — катмен, вылечит лучше. Сил чуть меньше' : RESTS[id].desc)).join('');
+    $('restPick').innerHTML = (Object.keys(RESTS) as RestId[]).map((id) => b(`data-rest="${id}"`, RESTS[id].name, id === 'ice' && cutman() ? 'Тимоха — катмен: вылечит голову и ноги лучше' : RESTS[id].desc)).join('');
     return;
   }
   const w = seer() ? weakSpot(sim.fighters[1]) : null;
@@ -870,9 +870,10 @@ function startNextRound(id: RestId | null = null, spot?: Spot): void {
   const right = !!spot && spotRight(e, spot);
   const his = rivalRest(sim, e);
   const hisRight = !!his.spot && spotRight(f, his.spot);
+  const me = shape(f), he = shape(e);
   sim.nextRound();
-  applyRest(sim, f, id, spot, right, { cutman: cutman(), traits: careerMan?.traits });
-  applyRest(sim, e, his.id, his.spot, hisRight);
+  applyRest(sim, f, id, me, he, spot, right, { cutman: cutman(), traits: careerMan?.traits });
+  applyRest(sim, e, his.id, he, me, his.spot, hisRight);
   if (id) {
     if (cornerFor !== sim) buildCorner();
     cornerSaid = id === 'tip' ? (right ? 'Подсказка верная: туда ему и больно' : 'Мимо: там у соперника всё цело') : `${f.p.name}: ${RESTS[id].said}`;

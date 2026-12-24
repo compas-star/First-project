@@ -1,3 +1,4 @@
+import { heeding, hearChance, shout, SHOUT_PAUSE, SHOUTS, shoutsOf, timely, type ShoutId } from './corner';
 import './style.css';
 import { startTranslation, setLang, lang } from './i18n';
 import { PRESETS, applyPreset, defaultFighter, type FighterParams } from './config';
@@ -420,8 +421,74 @@ function endCut(): void {
 }
 
 function setCareerDock(on: boolean): void {
-  for (const id of ['btnRestart', 'btnSetup', 'btnCareer', 'btnCustom']) $(id).hidden = on;
+  // (The language button reloads the page: that would lose the fight.)
+  for (const id of ['btnRestart', 'btnSetup', 'btnCareer', 'btnCustom', 'btnPixel', 'btnFigure', 'btnLang']) $(id).hidden = on;
 }
+
+// ---------- The corner: shouts to our man during a career fight (corner.ts) ----------
+
+/** Our man is in the fight, so the player stands in his corner. */
+let inCorner = false;
+let cornerSaid = '';
+let cornerSaidUntil = 0;
+let cornerFor: Sim | null = null;
+const CORNER_KEY = 'arena-corner-v1';
+let cornerKnown = false;
+try {
+  cornerKnown = !!localStorage.getItem(CORNER_KEY);
+} catch {
+  /* storage unavailable */
+}
+
+function buildCorner(): void {
+  cornerFor = sim;
+  cornerSaid = cornerKnown ? '' : 'Ты в углу. Кричи вовремя: «Добивай!» — когда соперник поплыл, «Назад!» — когда наш выдохся. Невпопад — боец откроется';
+  cornerSaidUntil = performance.now() + 15000;
+  $('shouts').innerHTML = shoutsOf(sim.fighters[0])
+    .map((id) => `<button type="button" data-shout="${id}"><span>${SHOUTS[id].label}</span><small></small><i></i></button>`)
+    .join('');
+}
+
+function updateCorner(now: number): void {
+  const on = inCorner && !!careerFight && !cutState && !sim.winner && !sim.draw;
+  $('corner').hidden = !on;
+  if (!on) return;
+  if (cornerFor !== sim) buildCorner();
+  const f = sim.fighters[0];
+  const wait = Math.max(0, f.shoutNextW - sim.t);
+  const told = heeding(f, sim.t);
+  for (const b of $('shouts').querySelectorAll<HTMLButtonElement>('button')) {
+    const id = b.dataset.shout as ShoutId;
+    b.disabled = wait > 0 || paused || sim.betweenRounds;
+    b.classList.toggle('on', told === id);
+    b.classList.toggle('hot', !wait && ((id === 'finish' && timely(f, id)) || (id === 'back' && timely(f, id))));
+    // Tenths, so the number does not flicker.
+    b.querySelector('small')!.textContent = `слышит ${Math.round(hearChance(f, id) * 10) * 10}%`;
+    b.querySelector('i')!.style.width = `${(wait / SHOUT_PAUSE) * 100}%`;
+  }
+  $('cornerSay').textContent = now < cornerSaidUntil ? cornerSaid : '';
+}
+
+$('shouts').addEventListener('pointerdown', (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-shout]');
+  if (!b || b.disabled || paused) return;
+  const f = sim.fighters[0];
+  const id = b.dataset.shout as ShoutId;
+  const r = shout(sim, f, id);
+  if (!r) return;
+  sound.mumble(SHOUTS[id].label, 134, false, 0.8);
+  cornerSaid = `${f.p.name}: ${r.why}`;
+  cornerSaidUntil = performance.now() + 3000;
+  $('cornerSay').classList.toggle('no', !r.ok || !f.shout?.good);
+  if (!cornerKnown) {
+    cornerKnown = true;
+    try {
+      localStorage.setItem(CORNER_KEY, '1');
+    } catch {
+      /* storage unavailable */
+    }
+  }
+});
 
 function startFight(): void {
   if (careerFight) {
@@ -668,6 +735,7 @@ function frame(now: number): void {
     if (careerUp) lastCovered = now;
     view.render(realDt, worldDt, viewScale);
     updateHud();
+    updateCorner(now);
   }
   requestAnimationFrame(frame);
 }
@@ -1012,6 +1080,7 @@ const hooks: CareerHooks = {
   fight(me, opp, tier, title, done, tweak, opts) {
     careerFight = { done, belt: opts?.title && opts.cls ? opts.cls : undefined };
     setCareerDock(true);
+    inCorner = career.c.roster.includes(me);
     // Sworn enemies come at each other harder.
     const grudge = relOf(career.c, me, opp) <= -50;
     const mine = toParams(me, 0, grudge);

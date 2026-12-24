@@ -1,3 +1,4 @@
+import { heeding, hitK, openK, type Shout, type ShoutId } from './corner';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { FighterParams } from './config';
@@ -372,6 +373,11 @@ export class Fighter {
   nextPlanW = 0;
   /** The corner's plan for this round, if it has one. */
   ordered: PlanId | null = null;
+  /** The player's last shout he took (corner.ts), and when he can be told something else. */
+  shout: Shout | null = null;
+  shoutNextW = 0;
+  /** The shout he is following at this moment (set by think). */
+  told: ShoutId | null = null;
   /** After a feint: the opponent may be caught reacting until this world time. */
   baitUntilW = 0;
   /** Which leg gave way in a buckle. */
@@ -625,7 +631,8 @@ export class Fighter {
 
   /** World seconds between seeing an action start and becoming aware of it. */
   get reactDelay(): number {
-    return (0.17 * (1 + 0.4 * this.fatigue)) / this.mind;
+    // Called back, he only watches and defends: sees blows a little sooner.
+    return (0.17 * (1 + 0.4 * this.fatigue) * (this.told === 'back' ? 0.75 : 1)) / this.mind;
   }
 
   forward(out = new THREE.Vector3()): THREE.Vector3 {
@@ -1134,7 +1141,7 @@ export class Sim {
       const busy = f.action?.kind === 'attack' ? 0 : 1;
       const moving = Math.min(1, f.groundSpeed / (f.stride * f.body + 1e-6));
       // Tense muscles burn the wind too: he gets it back only when he can let go.
-      f.stamina = Math.min(1, Math.max(0, f.stamina) + busy * (0.088 - 0.04 * moving) * (1 - 0.45 * f.tension) * f.cardio * dl);
+      f.stamina = Math.min(1, Math.max(0, f.stamina) + busy * (0.088 - 0.04 * moving) * (1 - 0.45 * f.tension) * (heeding(f, this.t) === 'back' && f.shout!.good ? 2.2 : 1) * f.cardio * dl);
       const lab = this.lab;
       const scene = this.scene;
       if (scene) {
@@ -1974,7 +1981,7 @@ export class Sim {
   private recover(f: Fighter, dl: number): void {
     const resting = f.state === 'down' ? 1.6 : f.action?.kind === 'attack' ? 0.6 : 1;
     const regen = f.has('regen') ? 3 : 1;
-    if (!f.out) f.daze = Math.max(0, f.daze - dl * (0.035 + 0.1 * Math.max(0, f.stamina)) * (1 - 0.5 * f.trauma) * resting * regen);
+    if (!f.out) f.daze = Math.max(0, f.daze - dl * (0.035 + 0.1 * Math.max(0, f.stamina)) * (1 - 0.5 * f.trauma) * resting * regen * (heeding(f, this.t) === 'back' && f.shout!.good ? 1.8 : 1));
     f.bodyHurt = Math.max(0, f.bodyHurt - dl * 0.004 * regen);
     // Arms shake off blocked kicks; a chopped leg stays chopped.
     if (f.tough > 1) for (const l of Object.keys(f.limbDmg) as Limb[]) f.limbDmg[l] = Math.max(0, f.limbDmg[l] - (l === 'lLeg' || l === 'rLeg' ? 0.03 : 0.35) * dl);
@@ -2506,6 +2513,8 @@ export class Sim {
     // A well placed blow lands on the point, a wild one spreads its force.
     dmg *= m.style === 'clean' ? 0.75 + 0.5 * att.tech : 0.85;
     dmg *= 1 + 0.15 * att.drill(m);
+    // A shout from the corner: in time it makes his blows heavier, out of time he is open.
+    dmg *= hitK(att, this.t) * openK(def, this.t);
     // A real striker hits harder and cleaner than his style's average, a poor one softer.
     dmg *= (0.8 + 0.4 * att.striking) / (0.8 + 0.4 * styleStriking(att.p.discipline));
     if (fromBehind) dmg *= 1.3;

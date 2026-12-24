@@ -1,5 +1,6 @@
 import type { Move } from './moves';
 import type { Fighter, Sim } from './sim';
+import { heeding, SHOUTS } from './corner';
 
 // The fighter's mind above reflexes, in two layers.
 //
@@ -209,6 +210,12 @@ export function updatePlan(f: Fighter, e: Fighter, sim: Sim): void {
   for (const id of Object.keys(score) as PlanId[]) if (score[id] > 0) score[id] += f.gene(`p.${id}`);
   // The corner's plan for this round: a disciplined fighter sticks to it; a hurt
   // enemy or a bad spot still comes first, only less so.
+  // A shout from the corner he took: that and nothing else until it wears off.
+  const told = heeding(f, sim.t);
+  if (told) {
+    f.plan = f.ordered = SHOUTS[told].plan;
+    return;
+  }
   const order = cornerOrder(f, sim);
   f.ordered = order;
   if (order && score[order] > 0) score[order] += (score.finish > 0 || score.survive > 0 ? 0.25 : 0.6) + 0.35 * tech;
@@ -245,9 +252,11 @@ export function planDistance(f: Fighter): number {
   return Math.exp(f.gene('dist')) * { outbox: 1.12, pressure: 0.85, counter: 1.05, legs: 1.0, body: 0.92, survive: 1.35, finish: 0.88 }[f.plan];
 }
 
+const SHOUT_EAGER = { push: 1.7, back: 0.4, legs: 1.4, body: 1.4, finish: 1.8 };
+
 /** How eager to attack, multiplier. */
 export function planEagerness(f: Fighter, punish: boolean): number {
-  return Math.exp(f.gene('eager')) * planEagernessBase(f, punish);
+  return Math.exp(f.gene('eager')) * planEagernessBase(f, punish) * (f.told ? SHOUT_EAGER[f.told] : 1);
 }
 
 function planEagernessBase(f: Fighter, punish: boolean): number {

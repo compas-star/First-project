@@ -79,6 +79,13 @@ export function lifeParams(f: CareerFighter, p: FighterParams): void {
   if (has(f, 'hothead')) p.aggression = Math.min(1, p.aggression + 0.12);
   // A man who does not want to be there fights a little worse; one who is fired up, better.
   p.skill *= 1 + 0.04 * (m / 100);
+  // How he takes shouts from the corner.
+  const obey: NonNullable<FighterParams['obey']> = { all: 0.08 * (m / 100) };
+  if (has(f, 'loyal')) obey.all! += 0.12;
+  if (has(f, 'star')) obey.all! -= 0.1;
+  if (has(f, 'hothead')) Object.assign(obey, { back: -0.3, push: 0.1, finish: 0.1 });
+  if (has(f, 'lazy')) Object.assign(obey, { push: -0.2, back: 0.1 });
+  p.obey = obey;
 }
 
 /** Everybody gets a character (old saves too) and a starting mood. */

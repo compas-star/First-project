@@ -668,6 +668,17 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   and lists what is still not translated (`EN=dump` prints every pair). Names: Goose, Brick, Scar, Steel,
   Fox / Old Fox, Velvet, Butcher, Grizzly (Шатун), Muffler, Rusty; Iron Horses, Factory No. 5, Iron Fist,
   Red October, the Paratroopers, the Chemists; The Horseshoe, City Ring, Velvet's Cup, "basement boy".
+- **Shouts from the corner** (`corner.ts`; user: the game is a bit boring, the fight was only to be watched): during
+  a career fight of a man from `career.c.roster` (`inCorner` in main.ts; not others' fights, custom ones or the
+  sandbox) four buttons stand above the dock (`#corner`): Дави / Назад / По ногам (По корпусу for a man who does
+  not kick low) / Добивай; `SHOUT_PAUSE` 8 s between shouts. He hears with `hearChance` (technique, wind, daze, traits and
+  mood via `FighterParams.obey` from `lifeParams`: hothead will not back off, lazy will not press, loyal
+  listens), shown on the button. Taken = `Fighter.shout` {id, untilW, good} -> `heeding()`; the plan is forced
+  (`updatePlan`), eagerness `SHOUT_EAGER`, `think` backs off or finishes. The moment decides (`timely`): in time
+  = blows x1.35 (finish x1.6), back = breath x2.2 and head x1.8 quicker; out of time = blows taken x1.2-1.35
+  and wind lost. 'finish' and 'back' light up yellow at their moment, the others the player must read.
+  Tool `shouts [fights] [seed]` (env MODE silent,smart,random); equal men: in time 75% wins, silent 50%, random 31%. In a career fight the graphics and
+  language buttons are hidden (the language one reloads the page).
 - **Own tournaments** (`custom.ts` + `customUi.ts`, the "Турниры" button by "Карьера"; user: a fighter
   generator and editor, realistic, stats up to the story's maximum, a points budget so not all can be
   maxed, tournaments of them, transfer between devices). `CustomFighter`: name/nick, style, height

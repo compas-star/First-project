@@ -28,6 +28,11 @@ const COMBOS: Record<string, string> = {
 };
 
 export const EN: Record<string, string> = {
+  // the corner's shouts (corner.ts)
+  'Дави!': 'Press!', 'Назад!': 'Back off!', 'По ногам!': 'Legs!', 'По корпусу!': 'Body!', 'Добивай!': 'Finish!', 'слышит {1}%': 'hears {1}%',
+  'понял, давлю': 'got it, pressing', 'отхожу, дышу': 'backing off, breathing', 'понял, по ногам': 'got it, legs', 'понял, по корпусу': 'got it, body', 'добиваю!': 'finishing him!',
+  'поплыл, не слышит': 'dazed, cannot hear', 'завёлся, не слушает': 'fired up, will not listen', 'нет сил': 'no strength left', 'не расслышал': 'did not hear', 'пошёл, но рано': 'went in, but too early', 'давлю, но открылся': 'pressing, but left himself open', 'отошёл, а силы ещё были': 'backed off with plenty left', 'пошёл по ногам, но открылся': 'went for the legs, left himself open', 'пошёл по корпусу, но открылся': 'went for the body, left himself open', 'угол зовёт назад, дышу': 'the corner calls me back, breathing',
+  'Ты в углу. Кричи вовремя: «Добивай!» — когда соперник поплыл, «Назад!» — когда наш выдохся. Невпопад — боец откроется': 'You are in the corner. Time it: “Finish!” when the other man is dazed, “Back off!” when ours is out of breath. Bad timing leaves him open',
   'Файл {1} скачан': 'File {1} downloaded', 'ещё не в рейтинге, {1}': 'not ranked yet, {1}', 'ещё не в рейтинге': 'not ranked yet', 'глазами: {1}': 'through the eyes of: {1}',
   // career: labels around a tag, short months, units
   янв: 'Jan', фев: 'Feb', мар: 'Mar', апр: 'Apr', июн: 'Jun', июл: 'Jul', авг: 'Aug', сен: 'Sep', окт: 'Oct', ноя: 'Nov', дек: 'Dec', май: 'May',

@@ -1,3 +1,4 @@
+import { heeding } from './corner';
 import * as THREE from 'three';
 import { combos, comboName, CLASSICS, classicOn, type ComboStep } from './combos';
 import { MOVE_BY_ID, type Move } from './moves';
@@ -524,6 +525,10 @@ export function think(f: Fighter, e: Fighter, sim: Sim): void {
   // not twitch more.
   const per = (p: number) => 1 - Math.pow(1 - THREE.MathUtils.clamp(p, 0, 0.999), 1 / Math.max(0.2, f.mind));
 
+  const told = heeding(f, sim.t);
+  // A shout that wore off: back to his own head.
+  if (f.told && !told) f.nextPlanW = sim.t;
+  f.told = told;
   if (sim.t >= f.nextPlanW) {
     updatePlan(f, e, sim);
     f.nextPlanW = sim.t + (1.5 + sim.rng()) / f.mind;
@@ -600,12 +605,19 @@ export function think(f: Fighter, e: Fighter, sim: Sim): void {
     intent(f, 'выдохся, отхожу отдышаться');
   }
 
+  // Called back: out of reach, hands up, breathe.
+  if (told === 'back') {
+    f.wantDist = Math.max(f.wantDist, enemyRange + 0.6 * f.scale);
+    f.initiativeW = Math.max(f.initiativeW, sim.t + 0.5 / f.mind);
+    intent(f, 'угол зовёт назад, дышу');
+  }
+
   // He is hurt: no more waiting, go and finish it. Hurt myself: cover up and get away.
-  const finishing = e.dazed && !f.dazed && f.stamina > 0.15;
+  const finishing = (e.dazed || told === 'finish') && told !== 'back' && !f.dazed && f.stamina > 0.15;
   if (finishing) {
     if (f.plan !== 'finish') {
       f.plan = 'finish';
-      f.say('он поплыл, добиваю');
+      if (e.dazed) f.say('он поплыл, добиваю');
     }
     f.wantDist = gap + 0.05 * f.scale;
     f.initiativeW = Math.min(f.initiativeW, sim.t);

@@ -90,7 +90,7 @@ button:active {
   left: 0;
   right: 0;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 10px;
   align-items: start;
   padding-top: 10px;
@@ -98,9 +98,16 @@ button:active {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   pointer-events: none;
 }
+#n0,
+#n1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .side {
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 .nm {
@@ -197,7 +204,6 @@ button:active {
 }
 .st {
   font: 500 10.5px/1.35 var(--mono);
-  white-space: nowrap;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2689,3 +2695,62 @@ body.cutting #btnRec {
 @keyframes playclock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 #career button[data-act="rankcls"] { font-size: 9px; padding-left: 4px; padding-right: 4px; }
+
+/* The corner: shouts during a career fight. */
+#corner {
+  grid-column: 1 / -1;
+  flex: 1 0 100%;
+  touch-action: manipulation;
+}
+#corner[hidden] {
+  display: none;
+}
+#cornerSay {
+  min-height: 18px;
+  margin-bottom: 4px;
+  text-align: center;
+  font: 500 14px/1.25 'Pixelify Sans', sans-serif;
+  color: #8dff9a;
+  text-shadow: 0 0 4px #000, 1px 1px 0 #000;
+}
+#cornerSay.no {
+  color: #ff9a8a;
+}
+#corner .shouts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#corner .shouts button {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  padding: 8px 2px;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  white-space: normal;
+}
+#corner .shouts small {
+  font: 500 11px/1 'Pixelify Sans', sans-serif;
+  text-transform: none;
+  opacity: 0.75;
+}
+#corner .shouts i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: #57e0ff;
+}
+#corner .shouts button:disabled {
+  opacity: 0.6;
+}
+#corner .shouts button.on {
+  opacity: 1;
+  background: #1f6b35;
+}
+#corner .shouts button.hot {
+  background: #ffd23f;
+  color: #1b1206;
+}

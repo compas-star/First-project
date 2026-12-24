@@ -51,6 +51,8 @@ export interface FighterParams {
   moves?: Record<string, number>;
   /** The corner's plan for each round (brain PlanId, or 'auto'). */
   roundPlan?: string[];
+  /** How well he listens to the corner during the fight (corner.ts): added to the chance, for all or for one shout. */
+  obey?: Partial<Record<'all' | 'push' | 'back' | 'legs' | 'body' | 'finish', number>>;
 }
 
 export interface Skill {

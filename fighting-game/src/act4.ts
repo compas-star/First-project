@@ -107,6 +107,8 @@ function guard(c: Career, f: CareerFighter): CareerFighter {
 interface Town {
   id: string;
   name: string;
+  /** The champion's own line on the fight screens. */
+  bio: string;
   /** What the poster promises (shown on the button's card). */
   what: string;
   map: MapId;
@@ -122,7 +124,7 @@ interface Town {
 
 export const TOWNS: Town[] = [
   {
-    id: 'cheese', name: 'Сыроград', what: 'комбинат, бой в заводской столовой', map: 'bar', rounds: 3, k: 1,
+    id: 'cheese', bio: 'Двадцать лет на сырном комбинате. Пресс его уважает.', name: 'Сыроград', what: 'комбинат, бой в заводской столовой', map: 'bar', rounds: 3, k: 1,
     man: (f) => heavy(f, -0.03, 'Гоша «Маслобойня» Сырников', 'boxing', 'worker'),
     road: 'Плацкарт. Соседи разложили на столике курицу, яйца и всю свою жизнь. Дядя Коля едет в Сыроград двадцать лет и знает про Гошу всё, но рассказывает с начала. С детского сада.',
     opts: [
@@ -139,7 +141,7 @@ export const TOWNS: Town[] = [
     lost: 'Пресс не устал. Устал ты. Реванш — следующим поездом',
   },
   {
-    id: 'oil', name: 'Нефтеюг', what: 'бой на крыше вахты, без раундов, платят в полтора раза больше', map: 'roof', rounds: 0, k: 1.5,
+    id: 'oil', bio: 'Вахтовик. Улыбался один раз, в отпуске.', name: 'Нефтеюг', what: 'бой на крыше вахты, без раундов, платят в полтора раза больше', map: 'roof', rounds: 0, k: 1.5,
     man: (f) => heavy(f, 0.0, 'Факел «Вахта» Мамонтов', 'street', 'docker'),
     road: 'Минус тридцать. В вагоне один обогреватель и сорок вахтовиков. Обогреватель стоит у бригадира. Бригадир едет без улыбки шестой месяц.',
     opts: [
@@ -157,7 +159,7 @@ export const TOWNS: Town[] = [
     lost: 'Смена кончилась раньше тебя. Реванш — следующим поездом',
   },
   {
-    id: 'fog', name: 'Туманск', what: 'порт, туман такой, что соперника слышно раньше, чем видно', map: 'alley', rounds: 3, k: 1,
+    id: 'fog', bio: 'Водит корабли на слух. Дерётся так же.', name: 'Туманск', what: 'порт, туман такой, что соперника слышно раньше, чем видно', map: 'alley', rounds: 3, k: 1,
     man: (f) => heavy(f, 0.01, 'Лоцман «Гудок» Туманов', 'muaythai', 'docker'),
     road: 'Поезд стоит в тумане второй час. Машинист вышел посмотреть, есть ли рельсы. По вагону ходит старушка и предлагает всем угадать, какой сегодня день.',
     opts: [
@@ -175,7 +177,7 @@ export const TOWNS: Town[] = [
     lost: 'Ты так и не понял, откуда прилетело. Реванш — следующим поездом',
   },
   {
-    id: 'sci', name: 'Академгород', what: 'бой в спортзале института, соперник всё рассчитал', map: 'dojo', rounds: 3, k: 1.1,
+    id: 'sci', bio: 'Доцент кафедры ударных процессов. Каждый бой сначала решает на доске.', name: 'Академгород', what: 'бой в спортзале института, соперник всё рассчитал', map: 'dojo', rounds: 3, k: 1.1,
     man: (f) => {
       const m = heavy(f, 0.02, 'Доцент «Интеграл» Лямбдин', 'karate', 'student');
       m.stats.mindSpeed *= 1.1;
@@ -197,7 +199,7 @@ export const TOWNS: Town[] = [
     lost: 'Одиннадцать процентов — это и правда немного. Реванш — следующим поездом',
   },
   {
-    id: 'zone', name: 'Сосновка-17', what: 'города нет на карте, бой в клетке, зрители в погонах', map: 'cage', rounds: 3, k: 1.3,
+    id: 'zone', bio: 'Его не существует. Склад существует, но об этом тоже нельзя.', name: 'Сосновка-17', what: 'города нет на карте, бой в клетке, зрители в погонах', map: 'cage', rounds: 3, k: 1.3,
     man: (f) => heavy(f, 0.03, 'Прапорщик «Склад» Тайный', 'mma', 'vdv'),
     road: 'Станции Сосновка-17 не существует. Поезд на ней стоит четыре минуты. В вагон входит человек в штатском: «Вы ничего не видели». Ты и правда ничего не видел. Он расстроился.',
     opts: [
@@ -214,7 +216,7 @@ export const TOWNS: Town[] = [
     lost: 'Поражения не было. Так и записали. Но болит. Реванш — следующим поездом',
   },
   {
-    id: 'stone', name: 'Белые Камни', what: 'монастырь в горах, самый сильный соперник турне, 5 раундов', map: 'dojo', rounds: 5, k: 1.2,
+    id: 'stone', bio: 'Дал обет молчания двенадцать лет назад. Никто не помнит, почему. Он не говорит.', name: 'Белые Камни', what: 'монастырь в горах, самый сильный соперник турне, 5 раундов', map: 'dojo', rounds: 5, k: 1.2,
     man: (f) => {
       const m = heavy(f, 0.07, 'Тихон «Обет» Молчанов', 'karate', 'karateka');
       m.stats.evasion *= 1.05;
@@ -238,7 +240,7 @@ export const TOWNS: Town[] = [
 ];
 const TOWN = Object.fromEntries(TOWNS.map((t) => [t.id, t])) as Record<string, Town>;
 /** A town's champion, made once. */
-const champ = (c: Career, f: CareerFighter, t: Town) => npc(c, story(c), `a4_${t.id}`, () => t.man(f), f);
+const champ = (c: Career, f: CareerFighter, t: Town) => npc(c, story(c), `a4_${t.id}`, () => ({ ...t.man(f), story: t.bio }), f);
 const purse = (a: Act4, t: Town) => Math.round(((900 + 150 * a.wins) * t.k * (a.flags.role === 2 ? 1.6 : a.flags.role === 1 ? 1.2 : 1)) / 10) * 10;
 
 function townFight(c: Career, a: Act4, f: CareerFighter, t: Town, o: Town['opts'][number]): A1Fight {
@@ -272,7 +274,7 @@ function townFight(c: Career, a: Act4, f: CareerFighter, t: Town, o: Town['opts'
       f2.record.w++;
       f2.fame += a.flags.role === 1 ? 4 : 3;
       if (t.id === 'cheese') f2.sat = 100;
-      return { lines: [`${t.name} взят: +$${pay}. ${t.won}`, ...(a.m ? [] : [`Городов: ${a.wins}/${NEED4}`])] };
+      return { lines: [`${t.name} взят: +$${pay}. ${t.won}`, ...(a.m ? [] : [`Городов: ${Math.min(a.wins, NEED4)}/${NEED4}`])] };
     },
   };
 }
@@ -303,7 +305,7 @@ const LEAK: Record<Leak, { who: string; text: string; line: string; good: string
     who: 'Гусь',
     text: 'В папке — страницы из тетради Гуся. С датами, суммами и твоими словами. Гусь сидит на табурете, шляпа на коленях: «Они хорошо заплатили. Первый раз в жизни мне заплатили вовремя».',
     line: 'Двадцать лет я записывал чужие долги. А свой не записал. Вот он сидит перед вами, мой долг.',
-    good: 'Гусь достал конверт: «Тут всё, что они дали. Я ни рубля… Я чай купил. Один». Он больше не принесёт им ни строчки',
+    good: 'Гусь достал конверт: «Тут всё, что они дали. Я ни доллара… Я чай купил. Один». Он больше не принесёт им ни строчки',
     bad: 'Гусь надел шляпу. У двери обернулся, хотел что-то сказать и записал это в тетрадь',
   },
   nik: {
@@ -343,7 +345,7 @@ function telegram(c: Career, f: CareerFighter): SceneSpec {
 
 function castScene(c: Career, f: CareerFighter): SceneSpec {
   return two(f, volsky(c, f), homeMap(c), [
-    { who: null, text: 'В подвал спускаются люди с проводами. Последним — человек в водолазке. Он смотрит не на тебя, а через пальцы, сложенные рамкой', shot: 'wide' },
+    { who: null, text: 'В подвал спускаются люди с проводами. Последний, в тёмных очках, смотрит на тебя сквозь пальцы, сложенные рамкой', shot: 'wide' },
     { who: 1, text: 'Божественно. Плесень настоящая? Не трогать плесень!', shot: 'over1' },
     { who: 0, text: 'Это моя плесень.', shot: 'over0' },
     { who: 1, text: 'Зритель не смотрит бокс. Зритель смотрит, за кого болеть. Кто вы? Герой? Злодей? Решайте, грим подберём.', shot: 'close1' },
@@ -370,7 +372,7 @@ function tapeZero(c: Career, f: CareerFighter): SceneSpec {
     { who: 2, name: 'Детский голос', text: 'Пап, а когда вырасту, подвал мне достанется?', shot: 'tv' },
     { who: 'tv', text: 'Кто пол помоет, тому и достанется.', shot: 'tv' },
     { who: 2, name: 'Детский голос', text: 'Ну па-ап.', shot: 'tv' },
-    { who: null, text: 'Запись обрывается. Дальше сорок минут пустой плёнки. Он снимал пустой зал', shot: 'tv' },
+    { who: null, text: 'Запись обрывается. Дальше сорок минут пустой плёнки. Он снимал пустой зал', shot: 'tv', act: () => (TV.empty = true) },
     { who: 0, text: 'У него был сын.', shot: 'close0' },
   ], { names: { tv: 'Михалыч' } });
 }
@@ -493,7 +495,7 @@ function finalScene4(c: Career, f: CareerFighter, opp: CareerFighter, a: Act4): 
   if (nikHere(c)) lines.push({ who: 2, name: 'Николаич', text: 'Он бьёт, как Михалыч. Значит, и открывается, как Михалыч. После левой. Смотри.', shot: 'close0' });
   if (kidHere(c)) lines.push({ who: 2, name: 'Тимоха', text: 'Полотенце у меня. Ведро у меня. Капа… у меня! В кармане! Я расту!', shot: 'close0' });
   if (a.flags.dbl === 2) lines.push({ who: null, text: 'Геннадий сидит в первом ряду в твоей куртке. Репортёры берут интервью у него', shot: 'low' });
-  if (m.granny || m.goose || m.cat) lines.push({ who: null, text: [m.granny ? 'Третий ряд заняли бабушки с термосом' : '', m.goose ? 'Проценты прошли без билета' : '', m.cat ? `по телевизору в подвале на финал смотрит ${catName(c)}` : ''].filter(Boolean).join('. ').replace(/^./, (x) => x.toUpperCase()), shot: 'low' });
+  if (m.granny || m.goose || m.cat) lines.push({ who: null, text: [m.granny ? 'Третий ряд заняли бабушки с термосом' : '', m.goose ? 'Проценты прошли без билета' : '', m.cat ? `В подвале у телевизора сидит ${catName(c)}` : ''].filter(Boolean).join('. '), shot: 'low' });
   if (ownInHall(c)) lines.push({ who: null, text: 'В седьмом ряду свои. Те же, что приходили на финал города', shot: 'low' });
   lines.push(
     a.flags.keys === 1 ? { who: 1, text: 'Ключи я заберу сам.', shot: 'over1' }
@@ -517,7 +519,8 @@ export function ending4Scene(c: Career, f: CareerFighter, e: Ending4): SceneSpec
     return two(f, d, MAP_BY_ID.cage, [
       { who: null, text: 'ЧЕМПИОН СТРАНЫ', shot: 'orbit0', act: (_s, fx) => fx.belt(0) },
       { who: 1, text: a.flags.keys === 1 ? 'Ты и правда мыл пол. Так бьют только те, кто мыл.' : a.flags.keys === 3 ? 'Знаешь, что он сказал бы? «Левую опустил». Обоим.' : 'Два ключа — это честно. Мой пусть висит слева.', shot: 'low' },
-      { who: null, text: 'Маска лежит на канвасе. Сорок миллионов видят лицо. Вольский кричит: «Реклама! Дайте рекламу!» Рекламу никто не даёт', shot: 'wide' },
+      { who: null, text: 'Маска лежит на канвасе. Сорок миллионов видят лицо', shot: 'wide' },
+      { who: 2, name: 'Вольский', text: 'Реклама! Дайте рекламу! Почему никто не даёт рекламу?!', shot: 'low' },
       ...(kidHere(c) ? [{ who: 2 as const, name: 'Тимоха', text: 'Его нет в сценарии! Этого вообще нет в сценарии!', shot: 'orbit0' as const }] : []),
       ...(a.flags.air ? [{ who: null as null, text: 'Папку со сценарием читают вслух в новостях. С выражением', shot: 'low' as const }] : [{ who: null as null, text: 'Вольский рвёт последнюю страницу. Потом склеивает: «Нет… так даже лучше»', shot: 'low' as const }]),
     ], {
@@ -722,7 +725,7 @@ const CARDS: Card[] = [
   {
     id: 'script', title: 'Рабочий сценарий', who: 'Папка',
     when: (c, a) => ad(c, a) >= 29 && did(a, 'dbl'),
-    text: (c) => `Под дверью папка со сценарием. Там всё, что с тобой было: ${pages(c).length} сцены подчёркнуты красным. Последняя страница: «Финал. Раунд третий. Подвальный падает».`,
+    text: () => 'Под дверью папка со сценарием. Там всё, что с тобой было, самое больное подчёркнуто красным. Последняя страница: «Финал. Раунд третий. Подвальный падает».',
     scene: (c, f) => scriptScene(c, f),
     opts: [
       { id: 'steal', label: 'Забраться в телецентр за оригиналом', play: 'studio', run: () => ({ lines: [] }) },
@@ -782,7 +785,7 @@ const CARDS: Card[] = [
   {
     id: 'm1', title: 'Жеребьёвка', who: 'Телецентр', forced: true,
     when: (c, a) => did(a, 'who') && c.day > (a.flags.sceneDay ?? 0) + 2 && (a.wins >= NEED4 || ad(c, a) >= DRAW_LATEST),
-    text: (c, a) => `Чемпионат страны. Восемь бойцов, три субботы, прямой эфир. ${a.wins >= NEED4 ? 'Ты прошёл по праву.' : 'Городов не хватило, но зрители прислали мешок писем. Мешок настоящий, письма тоже. Почти все.'} Первый бой — ${nextSat(c.day + 5) - c.day} дн.`,
+    text: (c, a) => `Чемпионат страны. Восемь бойцов, три субботы, прямой эфир. ${a.wins >= NEED4 ? 'Ты прошёл по праву.' : 'Городов не хватило, но зрители прислали мешок писем. Мешок настоящий, письма тоже. Почти все.'} Первый бой через ${nextSat(c.day + 5) - c.day} дн.`,
     scene: (c, f, a) => drawScene(c, f, a),
     opts: [{ id: 'in', label: 'Занять свой стул', run: (c, a, f) => {
       a.m = c.day;

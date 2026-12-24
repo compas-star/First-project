@@ -28,6 +28,18 @@ const COMBOS: Record<string, string> = {
 };
 
 export const EN: Record<string, string> = {
+  'Припев': "Chorus",
+  'За гуся': "For the goose",
+  'Дополнительный раунд': "Extra round",
+  'Бесконтактный бой': "No-touch fight",
+  'Репетиция': "Rehearsal",
+  'МС Рожков': "MC Rozhkov",
+  'МС «Дихлофос» Рожков': "MC “Bug Spray” Rozhkov",
+  '🌯 Ашот передал две шаурмы: обед в запасы ×2': "🌯 Ashot sent two shawarmas: lunches for the pantry ×2",
+  'Ваша сестра смотрит нашу передачу. Каждую пятницу. Подумайте, что она увидит.': "Your sister watches our show. Every Friday. Think about what she'll see.",
+  'Ваш отец дал нам интервью. Трогательное. Могу смонтировать хорошо, могу правдиво.': "Your father gave us an interview. Touching. I can edit it kindly, or I can edit it truthfully.",
+  'Дом, где ваш подвал, купила телекомпания. Вчера. Декорация мне дорога, а жилец — нет.': "The building over your basement was bought by the TV company. Yesterday. I'm fond of the set. Not of the tenant.",
+  'У меня есть запись, как вы уже ложились за деньги. Ракурс прекрасный. Не упадёте — покажу всей стране.': "I have a tape of you lying down for money before. A lovely angle. If you don't fall, I'll show the whole country.",
   // the corner's shouts (corner.ts)
   'Дави!': 'Press!', 'Назад!': 'Back off!', 'По ногам!': 'Legs!', 'По корпусу!': 'Body!', 'Добивай!': 'Finish!', 'слышит {1}%': 'hears {1}%',
   'понял, давлю': 'got it, pressing', 'отхожу, дышу': 'backing off, breathing', 'понял, по ногам': 'got it, legs', 'понял, по корпусу': 'got it, body', 'добиваю!': 'finishing him!',

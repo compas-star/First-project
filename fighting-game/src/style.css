@@ -2940,3 +2940,7 @@ body.menu #btnRec {
   display: block;
   height: 100%;
 }
+/* A tournament's schedule: the round on the left, its day on the right. */
+#career .cupsched { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+#career .cupsched.on { color: #ffd23f; }
+#career .cupsched.done { opacity: 0.55; }

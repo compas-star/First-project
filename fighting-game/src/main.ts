@@ -406,7 +406,7 @@ function stepCut(): void {
 
 /** Voice pitch by who speaks: the story's people have their own, the rest by size. */
 function voiceOf(name: string, p: FighterParams): number {
-  const known: Record<string, number> = { Михалыч: 118, Кирпич: 72, Гусь: 96, Шрам: 108, Тимоха: 178, Аня: 215, 'Баба Зина': 188, Семёныч: 124, 'Тётя Валя': 192, Санёк: 205, Виктор: 104, 'Голос сзади': 88, '📞 Голос': 150, Бармен: 128 };
+  const known: Record<string, number> = { Михалыч: 118, Кирпич: 72, Гусь: 96, Шрам: 108, Тимоха: 178, Аня: 215, 'Баба Зина': 188, Семёныч: 124, 'Тётя Валя': 192, Санёк: 205, Виктор: 104, 'Голос сзади': 88, '📞 Голос': 150, Бармен: 128, Вольский: 144, Данила: 116, Маска: 116, 'Детский голос': 232, Темнота: 260, Проценты: 240, Успехов: 158 };
   for (const [k, v] of Object.entries(known)) if (name.includes(k)) return v;
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) | 0;
@@ -421,7 +421,7 @@ function endCut(): void {
   view.hidden = [false, false];
   cutState?.side?.dispose();
   cutState = null;
-  TV.on = TV.talk = false;
+  TV.on = TV.talk = TV.empty = false;
   view.debugCam = undefined;
   cutEl.hidden = true;
   document.body.classList.remove('cutting', 'vhs');

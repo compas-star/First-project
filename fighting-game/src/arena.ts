@@ -1255,7 +1255,7 @@ function bar(map: MapDef): Arena {
 // ---------- The basement (act 1): Михалыч's old gym under the laundry ----------
 
 /** The old TV in the basement: a cutscene turns it on and makes Михалыч talk. */
-export const TV = { on: false, talk: false, tape: 1 };
+export const TV = { on: false, talk: false, tape: 1, /** Nobody in the picture: he filmed the empty gym. */ empty: false };
 /** Where its screen is (centre) and which way it faces. */
 export const TV_POS = new THREE.Vector3(1.9, 1.02, 3.2);
 export const TV_FACING = new THREE.Vector3(0, 0, -1);
@@ -1279,6 +1279,23 @@ function drawTape(g: CanvasRenderingContext2D, t: number): void {
   g.fillRect(53, 0, 1, 12);
   g.fillStyle = '#6a2a1a';
   g.fillRect(49, 12, 9, 20);
+  if (TV.empty) {
+    // The lamp he never put out, and nobody under it.
+    g.fillStyle = '#6a6a5a';
+    g.fillRect(31, 0, 1, 9);
+    g.fillStyle = '#ffe9a0';
+    g.fillRect(29, 9, 5, 4);
+    g.fillStyle = 'rgba(255,225,140,0.16)';
+    for (let k = 0; k < 6; k++) g.fillRect(27 - k * 3, 13 + k * 5, 9 + k * 6, 5);
+    g.fillStyle = '#4a3a2a';
+    g.fillRect(12, 38, 10, 2);
+    g.fillRect(13, 40, 1, 6);
+    g.fillRect(20, 40, 1, 6);
+  } else drawOldMan(g, t);
+  tapeNoise(g, t, W, H);
+}
+
+function drawOldMan(g: CanvasRenderingContext2D, t: number): void {
   // Him: olympic jacket (blue, white stripes), grey hair, a lined face.
   const bob = Math.round(Math.sin(t * 1.3));
   g.fillStyle = '#1f3f8a';
@@ -1312,6 +1329,9 @@ function drawTape(g: CanvasRenderingContext2D, t: number): void {
   g.fillStyle = 'rgba(0,0,0,0.25)';
   g.fillRect(24, 22 + bob, 2, 6);
   g.fillRect(38, 22 + bob, 2, 6);
+}
+
+function tapeNoise(g: CanvasRenderingContext2D, t: number, W: number, H: number): void {
   // The tape: snow, a rolling bar, lines, a jolt sideways now and then.
   const img = g.getImageData(0, 0, W, H);
   const d = img.data;

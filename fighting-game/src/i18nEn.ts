@@ -366,6 +366,7 @@ export const EN_RX: [RegExp, string | ((...p: string[]) => string)][] = [
   [/^Попало (\d+) из (\d+)(?:, в блок (\d+))?$/, (h, n, b) => `Landed ${h} of ${n}${b ? `, ${b} blocked` : ''}`], [/^Загружено ударов: (\d+)$/, 'Strikes loaded: $1'],
   [/^Загружено связок: (\d+)$/, 'Combos loaded: $1'], [/^Сохранено: (.+)$/, 'Saved: $1'], [/^Классические связки \((\d+)\)$/, 'Classic combos ($1)'],
   [/^(.+): (\d+\.\d+) с$/, '$1: $2 s'],
+  [/^Перейти в «Железный кулак»\?$/, 'Move to the Iron Fist?'], [/^Команда тренируется в зале «Железный кулак»$/, 'The team trains at the Iron Fist gym'],
   [/^(.+) ×([\d.]+)( · .+)?$/, '$1 ×$2$3'],
   // move lists joined with arrows / dots (combo names, zones)
   [/^(.+) → (.+)$/, '$1 → $2'], [/^(.+) · (.+)$/, '$1 · $2'], [/^(.+), (.+)$/, '$1, $2'],

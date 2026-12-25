@@ -10,7 +10,7 @@ import { actCard, actChoose, actFightDone, actSeen, actFilm, actCheck } from '..
 import { act1Notes, openNote, act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
 import { act2Fee } from '../src/act2';
 import { act3Buttons, act3Act, act3BrFight, act3Sides } from '../src/act3';
-import { act5Buttons, act5Act, cargo } from '../src/act5';
+import { act5Buttons, act5Act, act5BrFight, mine5 } from '../src/act5';
 import { act4Buttons, act4Act, act4BrFight, townList } from '../src/act4';
 import { memeOpen, memeSides } from '../src/memes';
 import { brCount } from '../src/bracket';
@@ -188,9 +188,15 @@ for (let run = 0; run < RUNS; run++) {
     }
     if (c.act5) {
       for (const x of act5Buttons(c)) text('5:кнопки', `> ${x.label}${x.no ? ` | ${x.no}` : ''}`);
-      for (const x of cargo(c).names) text('5:груз', x);
-      if (act5Buttons(c).some((x) => !x.no) && Math.random() < 0.6) {
-        for (const l of act5Act(c, 'lift').lines) text('5:лифт', l);
+      for (const x of mine5(c).names) text('5:свои', x);
+      if (act5Buttons(c).some((x) => x.id === 'club' && !x.no) && Math.random() < 0.6) {
+        for (const l of act5Act(c, 'club').lines) text('5:клуб', l);
+        cards(c);
+      }
+      const br = c.act5.ch;
+      if (br) for (let k = 0; k < 3; k++) {
+        brCount(c, br);
+        fight(c, '5:чемпионат', act5BrFight(c) ?? undefined);
         cards(c);
       }
     }
@@ -213,7 +219,7 @@ for (let run = 0; run < RUNS; run++) {
     for (const x of c.world ?? []) (en(x.name), en(x.story));
   }
   const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}/${c.act4?.ending ?? '-'}`;
-  if (c.act5) act5s.push([c.act5.ending ?? 'НЕ КОНЧИЛСЯ', c.act5.wins, `сил ${c.act5.powers.length}`, `груз ${cargo(c).n}`, `дней ${c.day - c.act5.start}`, c.act5.flags.name ? 'имя' : '-'].join('/'));
+  if (c.act5) act5s.push([c.act5.ending ?? 'НЕ КОНЧИЛСЯ', c.act5.wins, `подарков ${c.act5.gifts.length}`, `свои ${mine5(c).n}`, `дней ${c.day - c.act5.start}`, `круг ${c.act5.flags.lostRound ?? '-'}`, `Рекс ${c.act5.flags.told ?? 0}`].join('/'));
   if (c.act4) act4s.push({ e: c.act4.ending ?? 'НЕ КОНЧИЛСЯ', wins: c.act4.wins, m: c.act4.m ? c.act4.m - c.act4.start + 1 : 0, memes: c.memes?.done.length ?? 0, leak: c.act4.flags.leak, eve: c.act4.flags.eveBy ?? 0 });
   ends[e] = (ends[e] ?? 0) + 1;
   bonds.push(kidBond(c));

@@ -131,7 +131,7 @@ function mainGoal(c: Career): { text: string; debt: number; left: number; fee?: 
     return g && { ...g, btns: act3Buttons(c) };
   }
   if (act2Active(c)) return act2Goal(c);
-  if (c.act5?.ending) return { text: 'История рассказана. Дальше — мировой титул', debt: 0, left: -1 };
+  if (c.act5?.ending) return { text: c.act5.ending === 'world' ? 'Чемпион мира. Защищай пояс' : 'История рассказана. Дальше — мировой титул', debt: 0, left: -1 };
   if (c.act4?.ending) return { text: 'Дальше — мировой титул. Сюжет ещё продолжится', debt: 0, left: -1 };
   const g = act1Goal(c);
   if (g || c.act2 || !c.act1?.ending) return g;

@@ -19,6 +19,8 @@ export interface Bracket {
   bets: Bet[];
   done: boolean;
   fate: string[];
+  /** This man's fights are all bought: counted, they always end his way. */
+  sure?: string;
 }
 
 export const ROUND_NAME = ['Четвертьфинал', 'Полуфинал', 'Финал'];
@@ -93,7 +95,7 @@ export function brDecide(c: Career, br: Bracket, m: CupMatch, w: string, how: Cu
 
 function coin(c: Career, br: Bracket, m: CupMatch): string[] {
   const fa = br.fate.includes(m.a), fb = br.fate.includes(m.b);
-  const p = fa && !fb ? 0.97 : fb && !fa ? 0.03 : odds(brPerson(c, br, m.a), brPerson(c, br, m.b));
+  const p = m.a === br.sure ? 1 : m.b === br.sure ? 0 : fa && !fb ? 0.97 : fb && !fa ? 0.03 : odds(brPerson(c, br, m.a), brPerson(c, br, m.b));
   return brDecide(c, br, m, Math.random() < p ? m.a : m.b, 'odds');
 }
 

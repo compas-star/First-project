@@ -510,10 +510,10 @@ export function ending4Scene(c: Career, f: CareerFighter, e: Ending4): SceneSpec
   const a = act4(c)!;
   const d = danila(c, f);
   const hook: SceneLine[] = [
-    { who: null, text: 'Под дверью подвала конверт. Без марки. Бумага тёплая', shot: 'low' },
-    { who: null, text: '«Приглашение. Бой без перчаток, без судей и, по возможности, без гравитации»', shot: 'close0' },
-    { who: 0, text: 'Опечатка, наверное.', shot: 'close0' },
-    { who: null, text: 'Ключи на гвозде медленно поднимаются в воздух', shot: 'low' },
+    { who: null, text: 'Под дверью подвала конверт. Без марки. Бумага дороже двери', shot: 'low' },
+    { who: null, text: '«Приглашение. Бои для двенадцати зрителей. Сотый этаж»', shot: 'close0' },
+    { who: 0, text: 'У нас в городе нет сотого этажа.', shot: 'close0' },
+    { who: null, text: 'В окне прачечной огни. Башня. Вчера казалось, что это звёзды', shot: 'low' },
   ];
   if (e === 'country')
     return two(f, d, MAP_BY_ID.cage, [
@@ -1161,7 +1161,7 @@ export function act4Choose(c: Career, opt: string): { lines: string[]; fight?: A
     a.done.push('end');
     a.pending = null;
     save(c);
-    return { lines: ['Продолжение следует. Возможно, в воздухе'] };
+    return { lines: ['Продолжение следует. Этажом выше. Ста этажами'] };
   }
   const t = roadId(a.pending);
   if (t) {

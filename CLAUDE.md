@@ -518,17 +518,17 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   GROW): 35 kg more decides a fight by itself; Титан had been beaten 1 time in 19 with perfect shouts. `giant(f, d, kg)` in
   story.ts takes 0.0035 level per extra kg, `retune` gives a stored man new stats (id, record, tapes stay); Титан is made fresh
   at each draw. With shouts now: Титан ~57%, Маска ~50%, Кирпич / Шатун ~45%; silent corner: Титан 0 of 21.
-- **Act 5 «Небо»** (`act5.ts`, plot in `fighting-game/ACT5_PLAN.md`; open since 25 Dec, ~60 days, a scene every ~5 days; starts
-  after act 4's 'end' card in any ending): the upper league. Four floors by lift (`FLOORS`, button «🛗 Лифт», every 4 days), each
-  with a weaker pull (`Rules.gravity`, `Sim.weakPull`: only men off their feet and crates; tool `weak`). After a won floor a
-  gift (cards g1-g4): a power (`Act5.powers`, given through `boost`) for the memory of one of ours (`TIES`, thinnest first,
-  `Act5.lost`). «Груз» = `cargo(c)`: who still remembers him = strength, cardio and `Rules.held` (how many times his people
-  pull him back from over the edge, moment «СВОИ ДЕРЖАТ!»). Final vs Нулевой (Паша Невесомов, the friend on the 1991 tape;
-  nobody holds him): his name called = no dash or wave (`calledByName`). Endings earth / sky (gave everybody away) / fall.
-  Plays `ceiling`, `rewind`, `remember`, `rope`. Scenes: `SceneSpec.lift` / `Fighter.lift` = men hang in the air. Map `sky` is in
-  `STORY_MAPS` (not in the sandbox's list). Tool `skyodds` (env WHO=f9|f14|f22|f31|zero|named, POW, CARGO, ALL, MODE): with shouts
-  Нулевой ~70%, named ~80%, silent ~40%, gave all away ~75%; with powers floors and final are easy.
-  The shockwave is x0.72 in weak gravity (it threw a man off the roof in 10 s).
+- **Act 5 «Мир»** (`act5.ts`, plot in `fighting-game/ACT5_PLAN.md`; ~60 days, a scene every ~5; starts after act 4's 'end' card).
+  The first version, «Небо» (weak gravity, powers for memories), was rejected: the story must stay **realistic**; ask before a change of
+  genre. `Act5.v` 2; a save with v 1 starts the act over. Invited to the rich men's club «Пентхаус» in a tower: `EVENINGS` (button
+  «🥂 Клуб», every 4 days), after each a gift (`GIFT`: technique / wind / strength / reaction) which costs one of ours (`TIES`, `Act5.lost`;
+  contract clause 7); `mine5(c)` = who is still with him, each a small bonus (`boost5`). World championship (`a.ch`, `brWhich` 'c5',
+  `act5BrFight`): 8 men, three Saturdays, final vs Рекс Стоун, whose 52 wins were all bought by the owner Невесомов (Паша, Михалыч's
+  friend of 1991); `Bracket.sure` = he always reaches the final. One loss before the final is forgiven (`flags.lucky`, the tower paid the
+  doctor). Card `offer`: lie down for $100000 (`fx` = lie or fight). Endings world (his class belt becomes his) / silver / sold.
+  Plays `gala`, `rewind`, `remember`, `rope`. Map `sky` = the penthouse (glass walls, guests in armchairs; story only). Tool `worldodds` (env
+  WHO=e1..e4|tha|cub|jpn|bra|hol|rex, TOLD, GIFTS, MINE, MODE): Рекс ~75% with perfect shouts (20 of 25), ~20% silent (4 of 18). Unused, left for a demigod
+  mode: `Rules.gravity`, `Rules.held`, `Fighter.lift`, `SceneSpec.lift`, `CareerFighter.powers`.
 - **Silly side quests** (`memes.ts`, user asked for meme ones): cat, shawarma, pigeon, guru, grandmothers, goose «Проценты», rap,
   bucket video. From act 2, only from «📌 Дела в городе» (on the goal card and in «Куда»), one step a day; Monday
   rewards `memeDay`; the cat and the goose then live in the basement picture (`homeArt.ts`). Plays in `play.ts`.

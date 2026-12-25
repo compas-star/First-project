@@ -36,7 +36,7 @@ export const MAPS: MapDef[] = [
 
 /** Places of the story only: not offered in the sandbox. */
 const STORY_MAPS: MapDef[] = [
-  { id: 'sky', name: 'Верхняя крыша', desc: 'Крыша выше облаков. Вещи здесь висят в воздухе.', shape: 'square', size: 5.5, edge: 'parapet', floorY: 0, outside: 'none', crates: false, start: 2.8 },
+  { id: 'sky', name: 'Пентхаус', desc: 'Сотый этаж, стеклянные стены, облака внизу.', shape: 'square', size: 5.5, edge: 'walls', floorY: 0, outside: 'none', crates: false, start: 2.8 },
 ];
 
 export const MAP_BY_ID = Object.fromEntries([...MAPS, ...STORY_MAPS].map((m) => [m.id, m])) as Record<MapId, MapDef>;

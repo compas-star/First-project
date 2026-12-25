@@ -1540,7 +1540,7 @@ function voidArena(map: MapDef, floorTex: THREE.Texture): Arena {
   };
 }
 
-/** Act 5's roof above the clouds: a pale floor, a sea of clouds, home things hanging in the air. */
+/** Act 5's penthouse on the hundredth floor: glass walls, clouds below, armchairs of the rich behind the glass, a piano. */
 function sky(map: MapDef): Arena {
   const group = new THREE.Group();
   const S = map.size;
@@ -1585,39 +1585,66 @@ function sky(map: MapDef): Arena {
     g.arc(w * 0.3, h * 0.47, 20, 0, 7);
     g.fill();
   }, 100));
-  // What the league forgot to tie down: a door, a chair, a lamp, a TV, a bucket, keys.
-  const wood = std(0x9a5a3a, 0.8);
-  const dark = std(0x2c2740, 0.8);
-  const thing = (x: number, y: number, z: number, ...parts: [THREE.BufferGeometry, THREE.Material, number, number, number][]): THREE.Group => {
-    const o = new THREE.Group();
-    for (const [geo, mat, px, py, pz] of parts) {
-      const q = mesh(geo, mat, false);
-      q.position.set(px, py, pz);
-      o.add(q);
-    }
-    o.position.set(x, y, z);
-    group.add(o);
-    return o;
-  };
+  // Glass walls with steel posts, a warm strip of light on top.
+  const glass = new THREE.MeshBasicMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
+  const steel = std(0xb8bcc8, 0.35, 0.7);
+  const strip = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
   const B = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
+  const E = S + 0.15;
+  const put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0): THREE.Mesh => {
+    const q = mesh(geo, mat, false);
+    q.position.set(x, y, z);
+    q.rotation.y = ry;
+    group.add(q);
+    return q;
+  };
+  for (const sgn of [-1, 1]) {
+    for (const ry of [0, Math.PI / 2]) {
+      const at = (along: number, y: number): [number, number, number] => (ry ? [sgn * E, y, along] : [along, y, sgn * E]);
+      put(new THREE.PlaneGeometry(S * 2 + 0.3, 3), glass, ...at(0, 1.9), ry);
+      put(B(S * 2 + 0.4, 0.07, 0.07), strip, ...at(0, 3.42), ry);
+      for (let i = 0; i <= 4; i++) put(B(0.09, 3.4, 0.09), steel, ...at(-S + (i * S) / 2, 1.7), ry);
+    }
+  }
+  // A terrace round the glass: armchairs with guests, a piano, tables with champagne.
+  put(B(S * 2 + 8, 0.3, S * 2 + 8), std(0x4a3f58, 0.9), 0, -0.45, 0);
+  const red = std(0x8a2238, 0.8);
+  const suit = std(0x1c1a26, 0.8);
   const gold = std(0xf2c14e, 0.4, 0.5);
-  const things = [
-    thing(-S - 1.2, 2.2, -2.5, [B(1, 2.1, 0.1), std(0x7a2f3f, 0.8), 0, 0, 0], [new THREE.SphereGeometry(0.06, 8, 6), gold, 0.38, 0, 0.09]),
-    thing(S + 1, 1.9, 1.5, [B(0.5, 0.06, 0.5), wood, 0, 0, 0], [B(0.5, 0.6, 0.06), wood, 0, 0.32, -0.22], ...([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([x, z]): [THREE.BufferGeometry, THREE.Material, number, number, number] => [B(0.05, 0.45, 0.05), wood, x * 0.21, -0.24, z * 0.21])),
-    thing(2.6, 3.1, -S - 1.4, [B(0.9, 0.7, 0.6), dark, 0, 0, 0], [B(0.62, 0.48, 0.02), new THREE.MeshBasicMaterial({ color: 0x9fd8e8 }), -0.07, 0.03, 0.31]),
-    thing(-2.4, 2.8, S + 1.3, [new THREE.CylinderGeometry(0.24, 0.17, 0.36, 10), std(0x6fa8c8, 0.4, 0.5), 0, 0, 0]),
-    thing(-3.4, 3.3, -S - 0.8, [new THREE.ConeGeometry(0.32, 0.3, 10, 1, true), std(0xd96a4a, 0.7, 0, { side: THREE.DoubleSide }), 0, 0, 0], [new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 }), 0, -0.1, 0]),
-    thing(S + 0.7, 2.5, -2.8, [new THREE.TorusGeometry(0.12, 0.025, 6, 12), gold, 0, 0, 0], [B(0.05, 0.34, 0.03), gold, 0, -0.28, 0], [B(0.12, 0.04, 0.03), gold, 0.05, -0.42, 0]),
-  ];
-  const home = things.map((o) => o.position.y);
+  const heads = [0xd8a888, 0xb07a58, 0xe8c0a0].map((x) => std(x, 0.8));
+  const guests: THREE.Object3D[] = [];
+  for (let i = 0; i < 12; i++) {
+    const side = i % 4;
+    const along = (Math.floor(i / 4) - 1) * 2.6;
+    const o = new THREE.Group();
+    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+      const q = mesh(geo, mat, false);
+      q.position.set(x, y, z);
+      o.add(q);
+    };
+    add(B(0.8, 0.45, 0.75), red, 0, 0.0, 0);
+    add(B(0.8, 0.85, 0.18), red, 0, 0.5, -0.34);
+    add(B(0.44, 0.6, 0.28), suit, 0, 0.5, -0.05);
+    add(new THREE.SphereGeometry(0.15, 8, 6), heads[i % 3], 0, 0.95, -0.03);
+    add(new THREE.CylinderGeometry(0.03, 0.015, 0.14, 6), gold, 0.32, 0.55, 0.22);
+    const d = S + 1.7;
+    o.position.set(side === 0 ? along : side === 1 ? d : side === 2 ? along : -d, 0, side === 0 ? -d : side === 1 ? along : side === 2 ? d : along);
+    o.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][side];
+    group.add(o);
+    guests.push(o.children[3]);
+  }
+  put(B(1.5, 0.35, 1.1), suit, S + 1.9, 0.75, -S - 0.6, 0.5);
+  put(B(1.4, 0.04, 1.0), suit, S + 1.9, 1.35, -S - 0.95, 0.5).rotation.x = -0.6;
+  for (const [x, z] of [[-S - 2, -S - 1.4], [-S - 1.4, S + 2], [S + 2, S + 1.4]]) {
+    put(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 12), std(0xf0ece4, 0.7), x, 0.55, z);
+    put(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6), steel, x, 0.1, z);
+    put(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 6), std(0x2a6a3a, 0.4), x, 0.72, z);
+  }
   return {
     group, background: 0x3a2560, fog: [0xa8689c, 40, 95], sun: 2.0, hemi: 0.75,
     crate: std(0x8b6a45, 0.85),
     update: (t) => {
-      things.forEach((o, i) => {
-        o.position.y = home[i] + Math.sin(t * 0.5 + i * 1.7) * 0.18;
-        o.rotation.set(Math.sin(t * 0.23 + i) * 0.35, i + t * 0.12 * (i % 2 ? 1 : -1), Math.sin(t * 0.31 + i * 2) * 0.3);
-      });
+      guests.forEach((o, i) => (o.position.y = 0.95 + Math.max(0, Math.sin(t * 0.8 + i * 1.9)) * 0.03));
       puffs.rotation.y = t * 0.004;
     },
   };

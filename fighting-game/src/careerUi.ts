@@ -41,7 +41,7 @@ import {
 import { act1Notes, openNote, homeMap, callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
 import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, forcedNow, sideList } from './acts';
 import { act2Fee, inSewer } from './act2';
-import { act5Act, act5Buttons } from './act5';
+import { act5Act, act5Buttons, act5BrFight, act5Watched, WORLD_PRIZE } from './act5';
 import { act4Act, act4BrFight, act4Buttons, townList, COUNTRY_PRIZE } from './act4';
 import { memeOpen } from './memes';
 import { act3Act, act3BrFight, BK_PRIZE, CH_PRIZE } from './act3';
@@ -108,7 +108,7 @@ export class CareerUi {
   /** A bet being placed in the cup: which fight and on whom. */
   private betSel: { r: number; i: number; on: string } | null = null;
   /** Which tournament of act 3 the bracket screen shows. */
-  private brWhich: 'bk' | 'ch' | 'c4' = 'bk';
+  private brWhich: 'bk' | 'ch' | 'c4' | 'c5' = 'bk';
 
   constructor(private hooks: CareerHooks) {
     this.c = load() ?? newCareer();
@@ -1208,7 +1208,7 @@ export class CareerUi {
   /** The tournament on the screen: act 3's two or the country's. */
   private bracketNow() {
     const c = this.c;
-    return this.brWhich === 'c4' ? c.act4?.ch : c.act3?.[this.brWhich];
+    return this.brWhich === 'c5' ? c.act5?.ch : this.brWhich === 'c4' ? c.act4?.ch : c.act3?.[this.brWhich];
   }
 
   /** Act 3's tournaments (Кубок Бархата, the city championship): the nights, bets, watching, our fight. */
@@ -1222,6 +1222,7 @@ export class CareerUi {
     const head = `<div class="poster"><div class="h1">🏆 ${esc(br.name)}</div>
       <div class="fnote">${this.brWhich === 'bk'
         ? `8 бойцов города. Первая суббота — четвертьфиналы, вторая — полуфиналы и финал. Призы $${BK_PRIZE.join(' / $')}. Победитель получает в чемпионате слабого соперника.`
+        : this.brWhich === 'c5' ? `8 бойцов из восьми стран. Три субботы: четвертьфинал (3 раунда), полуфинал (3), финал (5). Приз $${WORLD_PRIZE} и пояс чемпиона мира.`
         : this.brWhich === 'c4' ? `8 бойцов страны, прямой эфир. Три субботы: четвертьфинал (3 раунда), полуфинал (3), финал (5). Приз $${COUNTRY_PRIZE} и пояс страны.`
         : `8 бойцов без весовых категорий. Три субботы: четвертьфинал (3 раунда), полуфинал (3), финал (5). Приз $${CH_PRIZE} и пояс города.`}</div></div>`;
     const sched = ROUND_NAME.map((n, r) => `<div class="cupsched${r === tn ? ' on' : ''}${br.rounds[r]?.every((m) => m.w) ? ' done' : ''}"><span>${n}</span><span>${when(br.nights[r])}</span></div>`).join('');
@@ -1765,6 +1766,10 @@ export class CareerUi {
         }
         if (act5Buttons(c).some((x) => x.id === o)) {
           const r5 = act5Act(c, o);
+          if (r5.screen) {
+            this.brWhich = 'c5';
+            return this.go('a3br');
+          }
           if (!r5.opened) return say(r5.lines[0]);
           this.go('home');
           this.sheet = 'tv';
@@ -1874,7 +1879,7 @@ export class CareerUi {
         return;
       }
       case 'brfight': {
-        const fight = this.brWhich === 'c4' ? act4BrFight(c) : act3BrFight(c, this.brWhich);
+        const fight = this.brWhich === 'c5' ? act5BrFight(c) : this.brWhich === 'c4' ? act4BrFight(c) : act3BrFight(c, this.brWhich);
         if (!fight) return say('Сегодня твоего боя нет');
         return this.a1Fight(fight);
       }
@@ -1888,9 +1893,10 @@ export class CareerUi {
         $('career').hidden = true;
         clearInterval(this.timer);
         this.hooks.fight(A, B, { ...CUP_TIER, name: br.name, map: this.brWhich === 'c4' ? 'cage' : 'ring', rules: { ...CUP_TIER.rules, rounds: br.len[r] } }, `${br.name}, ${ROUND_NAME[r].toLowerCase()}: ${short(A)} против ${short(B)}`, (res) => {
-          const lines = brDecide(c, br, m, res.won ? m.a : m.b, 'ring');
+          const seen = act5Watched(c, br, m, res.won ? m.a : m.b);
+          const lines = brDecide(c, br, m, seen.w, 'ring');
           save(c);
-          this.toast = [`Победил ${short(res.won ? A : B)}${res.ko ? ' досрочно' : ''}`, ...lines].join(' · ');
+          this.toast = [`Победил ${short(res.won ? A : B)}${res.ko ? ' досрочно' : ''}`, ...(seen.line ? [seen.line] : []), ...lines].join(' · ');
           this.screen = 'a3br';
           this.show();
         });

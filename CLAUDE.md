@@ -518,9 +518,17 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   GROW): 35 kg more decides a fight by itself; Титан had been beaten 1 time in 19 with perfect shouts. `giant(f, d, kg)` in
   story.ts takes 0.0035 level per extra kg, `retune` gives a stored man new stats (id, record, tapes stay); Титан is made fresh
   at each draw. With shouts now: Титан ~57%, Маска ~50%, Кирпич / Шатун ~45%; silent corner: Титан 0 of 21.
-- **Act 5 «Небо»** (being written, plan and plot in `fighting-game/ACT5_PLAN.md`, closed for the player until done): so far
-  `Rules.gravity` (weak pull only on men off their feet and crates, `Sim.weakPull`; tool `weak [fights] [g]`) and the map
-  `sky` (`STORY_MAPS` in maps.ts: in `MAP_BY_ID` but not in the sandbox's list).
+- **Act 5 «Небо»** (`act5.ts`, plot in `fighting-game/ACT5_PLAN.md`; open since 25 Dec, ~60 days, a scene every ~5 days; starts
+  after act 4's 'end' card in any ending): the upper league. Four floors by lift (`FLOORS`, button «🛗 Лифт», every 4 days), each
+  with a weaker pull (`Rules.gravity`, `Sim.weakPull`: only men off their feet and crates; tool `weak`). After a won floor a
+  gift (cards g1-g4): a power (`Act5.powers`, given through `boost`) for the memory of one of ours (`TIES`, thinnest first,
+  `Act5.lost`). «Груз» = `cargo(c)`: who still remembers him = strength, cardio and `Rules.held` (how many times his people
+  pull him back from over the edge, moment «СВОИ ДЕРЖАТ!»). Final vs Нулевой (Паша Невесомов, the friend on the 1991 tape;
+  nobody holds him): his name called = no dash or wave (`calledByName`). Endings earth / sky (gave everybody away) / fall.
+  Plays `ceiling`, `rewind`, `remember`, `rope`. Scenes: `SceneSpec.lift` / `Fighter.lift` = men hang in the air. Map `sky` is in
+  `STORY_MAPS` (not in the sandbox's list). Tool `skyodds` (env WHO=f9|f14|f22|f31|zero|named, POW, CARGO, ALL, MODE): with shouts
+  Нулевой ~70%, named ~80%, silent ~40%, gave all away ~75%; with powers floors and final are easy.
+  The shockwave is x0.72 in weak gravity (it threw a man off the roof in 10 s).
 - **Silly side quests** (`memes.ts`, user asked for meme ones): cat, shawarma, pigeon, guru, grandmothers, goose «Проценты», rap,
   bucket video. From act 2, only from «📌 Дела в городе» (on the goal card and in «Куда»), one step a day; Monday
   rewards `memeDay`; the cat and the goose then live in the basement picture (`homeArt.ts`). Plays in `play.ts`.

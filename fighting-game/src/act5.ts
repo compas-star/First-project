@@ -17,12 +17,9 @@ import type { FighterParams } from './config';
 import type { PowerId } from './powers';
 import { kidCold, kidRemember, gusMood, decisions } from './memory';
 import { ownInHall } from './own';
+import { ladder } from './clubs';
 import { catName } from './memes';
 import type { SceneSpec, SceneLine } from './cutscenes';
-
-/** The act is being written: nobody gets into it until this is true (tests set globalThis.__act5). */
-export const ACT5_OPEN = false;
-const open = () => ACT5_OPEN || !!(globalThis as { __act5?: boolean }).__act5;
 
 export type Ending5 = 'earth' | 'sky' | 'fall';
 
@@ -58,7 +55,7 @@ const kidIn = (c: Career) => c.roster.some((x) => x.name.includes('Тимоха'
 export const act5Active = (c: Career) => !!c.act5 && !(c.act5.ending && c.act5.done.includes('end'));
 
 export function ensureAct5(c: Career): string[] {
-  if (!open() || c.act5 || !c.act4?.ending || !c.act4.done.includes('end')) return [];
+  if (c.act5 || !c.act4?.ending || !c.act4.done.includes('end')) return [];
   c.act5 = { v: 1, start: c.day + 1, done: [], seen: [], pending: null, flags: {}, wins: 0, powers: [], lost: [], fin: 0 };
   save(c);
   return ['🎬 Начинается акт 5: «Небо»'];
@@ -270,7 +267,8 @@ function finalFight(c: Career, a: Act5, f: CareerFighter, named: boolean): A1Fig
     opp, tier: { ...t, name: 'Небо', rules: { ...t.rules, gravity: named ? 0.3 : 0.13, held: [cargo(c).n, 0] } }, title: `Небо, финал: ${short(f)} против ${short(opp)}`,
     note: `${named ? 'Ты назвал его по имени: он отяжелел, рывка и волны больше нет.' : 'Его ничто не держит: рывок, ударная волна, раны закрываются.'} ${cargoNote(c, a)}`,
     boost: skyBoost(c, a),
-    pre: finalScene5(c, f, opp, a, named),
+    // (In the film he is still Нулевой: his name is said there for the first time.)
+    pre: finalScene5(c, f, z, a, named),
     after: (c2, f2, r) => {
       if (r.won) {
         f2.record.w++;
@@ -735,6 +733,9 @@ function finish5(c: Career, a: Act5, e: Ending5, lines: string[]): { lines: stri
   a.ending = e;
   a.pending = 'end';
   const f = main(c);
+  // Whatever the ending, the world title is what is left.
+  const L = ladder(c);
+  L.stage = Math.max(L.stage, 5);
   if (e === 'earth') {
     c.money += SKY_PRIZE;
     f.fame += 15;
@@ -764,7 +765,8 @@ export function act5Check(c: Career): string[] {
   }
   const since = c.day - (a.flags.lastCard ?? -99);
   const free = a.flags.sceneDay !== c.day;
-  const card = CARDS.find((x) => !did(a, x.id) && ((x.forced && x.gap === undefined) || (free && since >= (x.gap ?? GAP5))) && x.when(c, a));
+  // Once the last fight is set nothing else comes in between.
+  const card = CARDS.find((x) => !did(a, x.id) && (!a.fin || x.id === 'fin') && ((x.forced && x.gap === undefined) || (free && since >= (x.gap ?? GAP5))) && x.when(c, a));
   if (card) {
     a.pending = card.id;
     a.flags.lastCard = c.day;

@@ -35,9 +35,6 @@ const outs: Record<string, number> = {};
 const sums: [number, number][] = [];
 const bonds: number[] = [];
 const own: Record<string, number> = {};
-// ACT5=1: the act that is still closed for the player.
-if (process.env.ACT5) (globalThis as { __act5?: boolean }).__act5 = true;
-const LAST = process.env.ACT5 ? 5 : 4;
 const act5s: string[] = [];
 const act4s: { e: string; wins: number; m: number; memes: number; leak: number; eve: number }[] = [];
 
@@ -134,7 +131,7 @@ for (let run = 0; run < RUNS; run++) {
   RUN = run;
   const c = newCareer();
   const strong = run % 3 !== 0;
-  for (let d = 0; d < (LAST === 5 ? 520 : 430) && !(LAST === 5 ? c.act5?.ending && c.act5.done.includes('end') : c.act4?.ending && c.act4.done.includes('end')); d++) {
+  for (let d = 0; d < 520 && !(c.act5?.ending && c.act5.done.includes('end')); d++) {
     c.incidents = [];
     const an = c.act5 ? 5 : c.act4 ? 4 : c.act3 ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : !c.act1?.ending ? 1 : 0;
     days[an] = (days[an] ?? 0) + 1;
@@ -230,8 +227,8 @@ for (let run = 0; run < RUNS; run++) {
 console.log('endings', ends, 'softlocks', locks);
 console.log('cards seen', Object.entries(seen).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, n]) => `${k}×${n}`).join(' '));
 console.log('act 4', act4s.map((x) => Object.values(x).join('/')).join('  '), '(end/towns/draw day/memes/who sold/eve)');
-if (LAST === 5) console.log('act 5', act5s.join('  '));
-for (const act of LAST === 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) {
+console.log('act 5', act5s.join('  '));
+for (const act of [1, 2, 3, 4, 5]) {
   const d = pace.filter((x) => x.act === act);
   const gaps = d.slice(1).flatMap((x, i) => (x.run === d[i].run ? [x.day - d[i].day] : []));
   const combos: Record<string, number> = {};
@@ -241,7 +238,7 @@ for (const act of LAST === 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) {
 console.log('plays', plays);
 console.log('Гусь', gusEnds, gusSums.sort((x, y) => x - y).join(' '));
 if (DUMP) console.log(outs);
-console.log('summary lines (least per act)', (LAST === 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
+console.log('summary lines (least per act)', [1, 2, 3, 4, 5].map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);
 if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);

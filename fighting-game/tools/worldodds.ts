@@ -25,7 +25,7 @@ RAPIER.init().then(() => {
     [() => a.lost.push('val'), () => a.lost.push('gus'), () => (fl.granny = 0), () => (fl.cat = 0), () => (fl.goose = 0), () => (a.flags.friend = 0)].slice(0, drop).forEach((x) => x());
     load = mine5(c).n;
     const m = act5Men(c, f).find((x) => x.id === who)!;
-    const o = who === 'rex' ? rexNow(m.man, a) : m.man;
+    const o = process.env.DIVE ? { ...m.man, dive: true, aggression: m.man.aggression * 0.5, stats: { ...m.man.stats, strength: m.man.stats.strength * 0.6 } } : who === 'rex' ? rexNow(m.man, a) : m.man;
     gap += rating(o) - rating(f);
     const p = toParams(f, 0);
     boost5(c, a)(p);

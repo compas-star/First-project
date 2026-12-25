@@ -1240,7 +1240,8 @@ export class Sim {
         const lv = f.rag.pelvis.body.linvel();
         // Where the pull is weak he drifts: up only once he has come down.
         const aloft = f.pull < 1 && f.fallT < 6 && f.rag.pelvis.body.translation().y > 0.55 * f.scale;
-        if (!aloft && Math.hypot(lv.x, lv.y, lv.z) < 1.5 * Math.max(1, f.body)) f.downLeft -= dl;
+        // In a cutscene a man put down stays down: the script says when anybody moves.
+        if (!aloft && !this.scene && Math.hypot(lv.x, lv.y, lv.z) < 1.5 * Math.max(1, f.body)) f.downLeft -= dl;
         if (f.downLeft <= 0) {
           f.state = 'ok';
           f.poise = f.maxPoise;
@@ -1967,6 +1968,7 @@ export class Sim {
     def.stamina -= (dmg * (blocked ? 0.005 : zone === 'body' ? 0.022 : 0.007)) / Math.sqrt(def.cardio);
     if (blocked) return;
     if (zone === 'body') def.guardLow = Math.min(1, def.guardLow + 0.3);
+    if (def.p.dive && (zone === 'head' || zone === 'body')) def.out = true;
     if (zone === 'head') def.guardHigh = Math.min(1, def.guardHigh + 0.25);
     if (zone === 'head') {
       const turning = m.path === 'hook' || m.path === 'upper' || m.path === 'over' || m.path === 'swing' || m.path === 'round' || /Knee|Elbow/.test(m.limb);

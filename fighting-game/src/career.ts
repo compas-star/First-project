@@ -42,6 +42,8 @@ export const STAT_INFO: Record<StatKey, { name: string; drill: string; desc: str
 export interface CareerFighter {
   /** Habits trained in sparring (act 3's tapes: Титан against a copy of ours). */
   genome?: Genome;
+  /** Paid to lie down in this fight (never on the stored man). */
+  dive?: boolean;
   id: string;
   name: string;
   story: string;
@@ -389,6 +391,7 @@ export function toParams(f: CareerFighter, team: 0 | 1, angry = false): FighterP
     powers: [...(f.powers ?? [])],
   };
   if (f.skin) p.skin = f.skin;
+  if (f.dive) p.dive = true;
   // Sharp or rusty: a fighter who keeps training is a bit quicker, harder and fresher.
   const tk = tonusK(f);
   p.bodySpeed *= tk;

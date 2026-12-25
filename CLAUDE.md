@@ -525,7 +525,9 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   contract clause 7); `mine5(c)` = who is still with him, each a small bonus (`boost5`). World championship (`a.ch`, `brWhich` 'c5',
   `act5BrFight`): 8 men, three Saturdays, final vs Рекс Стоун, whose 52 wins were all bought by the owner Невесомов (Паша, Михалыч's
   friend of 1991); `Bracket.sure` = he always reaches the final. One loss before the final is forgiven (`flags.lucky`, the tower paid the
-  doctor). Card `offer`: lie down for $100000 (`fx` = lie or fight). Endings world (his class belt becomes his) / silver / sold.
+  doctor). The bribes show in the bouts: Сомчай (our quarter-final, line 41) brings the
+  `ledger`; semi-final Мори sent his envelope back (`flags.mori`, joins our corner), Вальдес took it (`flags.cub`, `CareerFighter.dive` ->
+  `FighterParams.dive`: the first clean blow puts him out; the hall boos). In a cutscene (`Sim.scene`) a man put down stays down. Card `offer`: lie down for $100000 (`fx` = lie or fight). Endings world (his class belt becomes his) / silver / sold.
   Plays `gala`, `rewind`, `remember`, `rope`. Map `sky` = the penthouse (glass walls, guests in armchairs; story only). Tool `worldodds` (env
   WHO=e1..e4|tha|cub|jpn|bra|hol|rex, TOLD, GIFTS, MINE, MODE): Рекс ~75% with perfect shouts (20 of 25), ~20% silent (4 of 18). Unused, left for a demigod
   mode: `Rules.gravity`, `Rules.held`, `Fighter.lift`, `SceneSpec.lift`, `CareerFighter.powers`.

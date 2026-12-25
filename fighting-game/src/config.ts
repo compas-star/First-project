@@ -51,6 +51,8 @@ export interface FighterParams {
   moves?: Record<string, number>;
   /** The corner's plan for each round (brain PlanId, or 'auto'). */
   roundPlan?: string[];
+  /** Paid to lie down: the first blow that reaches his head or body puts him out (the story). */
+  dive?: boolean;
   /** How well he listens to the corner during the fight (corner.ts): added to the chance, for all or for one shout. */
   obey?: Partial<Record<'all' | 'push' | 'back' | 'legs' | 'body' | 'finish', number>>;
 }

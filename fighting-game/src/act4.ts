@@ -550,13 +550,12 @@ export function ending4Scene(c: Career, f: CareerFighter, e: Ending4): SceneSpec
     { who: 1, text: 'Вставай. Он бы сказал: «Упал — встань. Всё остальное ерунда».', shot: 'low' },
     { who: 0, text: 'Он так и говорил.', shot: 'top' },
     { who: 1, text: a.flags.keys === 1 ? 'Ключи оставь себе. Мне хватит третьей ступеньки.' : 'Пойдём. Там пол немытый.', shot: 'low' },
-    ...hook,
   ] : [
     { who: null, text: a.flags.lostRound ? 'Чемпионат страны закончился раньше финала' : 'В студии трижды назвали твоё имя. Крупный план пустого стула. Рейтинг вырос', shot: 'wide' },
     ...(a.flags.lostRound ? [{ who: 1 as const, text: 'Хороший бой. Сценарист будет в ярости: ты должен был дойти до финала.', shot: 'low' as const }] : []),
-    ...hook,
   ], {
     dist: 1.7,
+    next: alone(c, f, hook),
     ...(a.flags.lostRound ? { start: (s: Parameters<NonNullable<SceneSpec['start']>>[0]) => s.knockDown(s.fighters[0], 'нокаут', 'back', 'l') } : { hide: [false, true] as [boolean, boolean] }),
   });
 }
@@ -966,7 +965,7 @@ function finalNote4(c: Career, a: Act4): string {
 function makeCountry(c: Career, a: Act4, f: CareerFighter): Bracket {
   const t = TOWNS.map((x) => champ(c, f, x)).sort((x, y) => rating(x) - rating(y));
   const mask = maskOf(c, f);
-  const ti = titanOf(c, f);
+  const ti = titanOf(c, f, true);
   const st = stal(c, f);
   const d1 = nextSat(c.day + 5);
   // Ours meets a town's champion, then Титан; Маска waits on the other side.

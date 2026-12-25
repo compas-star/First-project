@@ -1540,6 +1540,89 @@ function voidArena(map: MapDef, floorTex: THREE.Texture): Arena {
   };
 }
 
+/** Act 5's roof above the clouds: a pale floor, a sea of clouds, home things hanging in the air. */
+function sky(map: MapDef): Arena {
+  const group = new THREE.Group();
+  const S = map.size;
+  const tiles = canvas(256, 256, (g) => {
+    g.fillStyle = '#6d6490';
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#776e9b';
+    g.fillRect(0, 0, 128, 128);
+    g.fillRect(128, 128, 128, 128);
+    noise(g, 256, 256, 1800, 'rgba(40,20,70,0.12)', 3);
+  }, [S / 2, S / 2]);
+  const floor = mesh(new THREE.BoxGeometry(S * 2 + 0.5, 0.4, S * 2 + 0.5), std(0xffffff, 0.9, 0, { map: tiles }), false);
+  floor.position.y = -0.2;
+  floor.receiveShadow = true;
+  const house = mesh(new THREE.BoxGeometry(S * 2 + 0.5, 9, S * 2 + 0.5), std(0x5b4f7a, 0.95), false);
+  house.position.y = -4.9;
+  group.add(floor, house);
+  const par = std(0x6f5f96, 0.85);
+  for (const sgn of [-1, 1]) {
+    const a = mesh(new THREE.BoxGeometry(S * 2 + 0.5, 0.45, 0.2), par);
+    a.position.set(0, 0.22, sgn * (S + 0.15));
+    const b = mesh(new THREE.BoxGeometry(0.2, 0.45, S * 2 + 0.5), par);
+    b.position.set(sgn * (S + 0.15), 0.22, 0);
+    group.add(a, b);
+  }
+  // The clouds: flat-shaded lumps a little below the roof, thicker far away.
+  const N = 260;
+  const puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0xc79ac0, 1, 0, { flatShading: true, emissive: 0x5a2a66, emissiveIntensity: 0.25 }), N);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 * 7 + Math.random();
+    const r = S * 1.8 + 58 * Math.random();
+    const w = 2.5 + Math.random() * 3 + r * 0.07;
+    m.compose(new THREE.Vector3(Math.sin(a) * r, -5.5 - Math.random() * 1.6 + r * 0.02, Math.cos(a) * r), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), new THREE.Vector3(w * 1.6, w * 0.55, w));
+    puffs.setMatrixAt(i, m);
+  }
+  group.add(puffs);
+  group.add(skyDome([[0, '#0b0a2a'], [0.3, '#2a1a5c'], [0.44, '#8a3a86'], [0.5, '#ff9a7a'], [0.54, '#ffd9a8'], [0.6, '#c98ab0'], [1, '#6a4a8a']], (g, w, h) => {
+    stars(g, w, h, 260, 0.36);
+    g.fillStyle = '#fff2cf';
+    g.beginPath();
+    g.arc(w * 0.3, h * 0.47, 20, 0, 7);
+    g.fill();
+  }, 100));
+  // What the league forgot to tie down: a door, a chair, a lamp, a TV, a bucket, keys.
+  const wood = std(0x9a5a3a, 0.8);
+  const dark = std(0x2c2740, 0.8);
+  const thing = (x: number, y: number, z: number, ...parts: [THREE.BufferGeometry, THREE.Material, number, number, number][]): THREE.Group => {
+    const o = new THREE.Group();
+    for (const [geo, mat, px, py, pz] of parts) {
+      const q = mesh(geo, mat, false);
+      q.position.set(px, py, pz);
+      o.add(q);
+    }
+    o.position.set(x, y, z);
+    group.add(o);
+    return o;
+  };
+  const B = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
+  const gold = std(0xf2c14e, 0.4, 0.5);
+  const things = [
+    thing(-S - 1.2, 2.2, -2.5, [B(1, 2.1, 0.1), std(0x7a2f3f, 0.8), 0, 0, 0], [new THREE.SphereGeometry(0.06, 8, 6), gold, 0.38, 0, 0.09]),
+    thing(S + 1, 1.9, 1.5, [B(0.5, 0.06, 0.5), wood, 0, 0, 0], [B(0.5, 0.6, 0.06), wood, 0, 0.32, -0.22], ...([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([x, z]): [THREE.BufferGeometry, THREE.Material, number, number, number] => [B(0.05, 0.45, 0.05), wood, x * 0.21, -0.24, z * 0.21])),
+    thing(2.6, 3.1, -S - 1.4, [B(0.9, 0.7, 0.6), dark, 0, 0, 0], [B(0.62, 0.48, 0.02), new THREE.MeshBasicMaterial({ color: 0x9fd8e8 }), -0.07, 0.03, 0.31]),
+    thing(-2.4, 2.8, S + 1.3, [new THREE.CylinderGeometry(0.24, 0.17, 0.36, 10), std(0x6fa8c8, 0.4, 0.5), 0, 0, 0]),
+    thing(-3.4, 3.3, -S - 0.8, [new THREE.ConeGeometry(0.32, 0.3, 10, 1, true), std(0xd96a4a, 0.7, 0, { side: THREE.DoubleSide }), 0, 0, 0], [new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 }), 0, -0.1, 0]),
+    thing(S + 0.7, 2.5, -2.8, [new THREE.TorusGeometry(0.12, 0.025, 6, 12), gold, 0, 0, 0], [B(0.05, 0.34, 0.03), gold, 0, -0.28, 0], [B(0.12, 0.04, 0.03), gold, 0.05, -0.42, 0]),
+  ];
+  const home = things.map((o) => o.position.y);
+  return {
+    group, background: 0x3a2560, fog: [0xa8689c, 40, 95], sun: 2.0, hemi: 0.75,
+    crate: std(0x8b6a45, 0.85),
+    update: (t) => {
+      things.forEach((o, i) => {
+        o.position.y = home[i] + Math.sin(t * 0.5 + i * 1.7) * 0.18;
+        o.rotation.set(Math.sin(t * 0.23 + i) * 0.35, i + t * 0.12 * (i % 2 ? 1 : -1), Math.sin(t * 0.31 + i * 2) * 0.3);
+      });
+      puffs.rotation.y = t * 0.004;
+    },
+  };
+}
+
 export function buildArena(map: MapDef, voidFloor: () => THREE.Texture): Arena {
   switch (map.id) {
     case 'ring':
@@ -1552,6 +1635,8 @@ export function buildArena(map: MapDef, voidFloor: () => THREE.Texture): Arena {
       return dojo(map);
     case 'roof':
       return roof(map);
+    case 'sky':
+      return sky(map);
     case 'bar':
       return bar(map);
     case 'basement':

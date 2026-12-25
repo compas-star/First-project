@@ -47,6 +47,9 @@ export interface Rules {
   tough: number;
   /** Stand-up only: no shots for the legs, no following a man to the floor. */
   standing?: boolean;
+  /** Pull of the earth on whoever has lost his feet and on crates (1 = as usual): act 5's weak places.
+   * A man standing is not touched, or his balance would go. */
+  gravity?: number;
 }
 
 /** A checked kick: share of the blow that comes back into the kicker's own leg. */
@@ -385,6 +388,8 @@ export class Fighter {
   /** +1 lying on the back (chest up), -1 face down. */
   faceUp = 0;
   getupFromY = 0;
+  /** Gravity on his body now (Rules.gravity while he is off his feet). */
+  pull = 1;
   walkPhase = 0;
   groundSpeed = 0;
   combo: Move | null = null;
@@ -941,6 +946,7 @@ export class Sim {
         for (const p of b.rag.parts) p.body.applyImpulse({ x: away.x * p.mass * 1.5 * h, y: 0, z: away.z * p.mass * 1.5 * h }, true);
       }
     }
+    if (this.rules.gravity !== undefined) this.weakPull(this.rules.gravity);
     this.world.timestep = h;
     this.world.step(this.eq);
     this.eq.drainCollisionEvents((h1, h2, started) => {
@@ -953,6 +959,21 @@ export class Sim {
         c.body.setEnabled(false);
       }
     }
+  }
+
+  /** Weak gravity: a man knocked off his feet goes up a little and comes down slowly. */
+  private weakPull(g: number): void {
+    for (const f of this.fighters) {
+      const off = f.state === 'down' || f.state === 'ko';
+      const k = off ? g : 1;
+      if (f.pull === k) continue;
+      f.pull = k;
+      for (const p of f.rag.parts) {
+        p.body.setGravityScale(k, true);
+        if (off) p.body.applyImpulse({ x: 0, y: p.mass * 1.9 * (1 - g), z: 0 }, true);
+      }
+    }
+    for (const c of this.crates) if (c.body.gravityScale() !== g) c.body.setGravityScale(g, true);
   }
 
   startAction(
@@ -1211,7 +1232,9 @@ export class Sim {
       f.self.set(0, 0, 0);
       if (f.state === 'down') {
         const lv = f.rag.pelvis.body.linvel();
-        if (Math.hypot(lv.x, lv.y, lv.z) < 1.5 * Math.max(1, f.body)) f.downLeft -= dl;
+        // Where the pull is weak he drifts: up only once he has come down.
+        const aloft = f.pull < 1 && f.fallT < 6 && f.rag.pelvis.body.translation().y > 0.55 * f.scale;
+        if (!aloft && Math.hypot(lv.x, lv.y, lv.z) < 1.5 * Math.max(1, f.body)) f.downLeft -= dl;
         if (f.downLeft <= 0) {
           f.state = 'ok';
           f.poise = f.maxPoise;
@@ -2059,7 +2082,7 @@ export class Sim {
       this.knockDown(f, '');
       if (!this.winner) {
         this.winner = f.enemy;
-        f.koReason = this.map.id === 'ring' ? 'вылетел с ринга' : this.map.id === 'roof' ? 'упал с крыши' : this.map.id === 'cage' ? 'вылетел из клетки' : 'вылетел с арены';
+        f.koReason = this.map.id === 'ring' ? 'вылетел с ринга' : this.map.id === 'roof' ? 'упал с крыши' : this.map.id === 'sky' ? 'улетел за край' : this.map.id === 'cage' ? 'вылетел из клетки' : 'вылетел с арены';
         f.say(f.koReason);
       }
       return;

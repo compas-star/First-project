@@ -4252,5 +4252,8 @@ export const DICT: Record<string, string> = {
  "В подвал спускаются люди с проводами. Последний, в тёмных очках, смотрит на тебя сквозь пальцы, сложенные рамкой": "People with cables come down into the basement. The last one, in dark glasses, looks at you through a frame made of his fingers",
  "Маска лежит на канвасе. Сорок миллионов видят лицо": "The mask lies on the canvas. Forty million see the face",
  "Реклама! Дайте рекламу! Почему никто не даёт рекламу?!": "Ads! Give me ads! Why is nobody giving me ads?!",
- "Дальше — мировой титул. Сюжет ещё продолжится": "Next comes the world title. The story will go on"
+ "Дальше — мировой титул. Сюжет ещё продолжится": "Next comes the world title. The story will go on",
+ "Верхняя крыша": "The Upper Roof",
+ "Крыша выше облаков. Вещи здесь висят в воздухе.": "A roof above the clouds. Things hang in the air here.",
+ "улетел за край": "flew off the edge"
 };

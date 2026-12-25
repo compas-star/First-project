@@ -514,6 +514,13 @@ Vite + TypeScript + three.js + Rapier (`@dimforge/rapier3d-compat`, WASM inlined
   Михалыч's son (card `keys`). Championship of 8 (`act4BrFight`, `brWhich` 'c4'); a final won on points is replayed by one more round
   (`extra`) unless `flags.air`. Endings country (+$20000) / final / script (lay down, $25000). Films: `TV.empty` = the empty
   gym on the tape. Tools: `scenecheck` covers it, `act4lv` = opponents' ratings vs ours.
+- **Giants** (measured with `tools/finalodds.ts` = ours against a story man in real fights under `place()` rules, env WHO/MODE/
+  GROW): 35 kg more decides a fight by itself; Титан had been beaten 1 time in 19 with perfect shouts. `giant(f, d, kg)` in
+  story.ts takes 0.0035 level per extra kg, `retune` gives a stored man new stats (id, record, tapes stay); Титан is made fresh
+  at each draw. With shouts now: Титан ~57%, Маска ~50%, Кирпич / Шатун ~45%; silent corner: Титан 0 of 21.
+- **Act 5 «Небо»** (being written, plan and plot in `fighting-game/ACT5_PLAN.md`, closed for the player until done): so far
+  `Rules.gravity` (weak pull only on men off their feet and crates, `Sim.weakPull`; tool `weak [fights] [g]`) and the map
+  `sky` (`STORY_MAPS` in maps.ts: in `MAP_BY_ID` but not in the sandbox's list).
 - **Silly side quests** (`memes.ts`, user asked for meme ones): cat, shawarma, pigeon, guru, grandmothers, goose «Проценты», rap,
   bucket video. From act 2, only from «📌 Дела в городе» (on the goal card and in «Куда»), one step a day; Monday
   rewards `memeDay`; the cat and the goose then live in the basement picture (`homeArt.ts`). Plays in `play.ts`.

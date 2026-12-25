@@ -11,7 +11,7 @@ import {
   storyNote,
 } from './career';
 import { addMood } from './life';
-import { story, main, heavy, npc, place, levelOf } from './story';
+import { story, main, heavy, npc, place, levelOf, giant, retune } from './story';
 import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
 import { partsLeft, storyToll, cannot, DOW, energyOf } from './city';
@@ -1400,14 +1400,16 @@ function finalNote(c: Career, a: Act3): string | undefined {
 }
 
 /** The city champion: a head taller, 118 kg, never lost. */
-export function titanOf(c: Career, f: CareerFighter): CareerFighter {
-  return npc(c, story(c), 'a3titan', () => {
-    const m = heavy(f, 0.12, 'Титан «Чемпион города» Бережной', 'boxing', 'titan');
+/** `fresh`: a draw is made, he comes in the shape that suits ours of today. */
+export function titanOf(c: Career, f: CareerFighter, fresh = false): CareerFighter {
+  const make = () => {
+    const m = heavy(f, giant(f, 0.01, 118), 'Титан «Чемпион города» Бережной', 'boxing', 'titan');
     m.height = 1.98;
     m.weight = 118;
     m.record = { w: 31, l: 0, ko: 24 };
     return m;
-  }, f);
+  };
+  return retune(npc(c, story(c), 'a3titan', make, f), f, make, fresh ? -99 : 67 * giant(f, 0.01, 118) + 4);
 }
 
 // ---------- Chapters 2-3: helpers ----------
@@ -1476,7 +1478,7 @@ function joinBk(a: Act3, f: CareerFighter): void {
 function makeCh(c: Career, a: Act3, f: CareerFighter): Bracket {
   const F = finalDay(a);
   const skip = new Set<string>([f.id]);
-  const titan = titanOf(c, f);
+  const titan = titanOf(c, f, true);
   const st = stal(c, f);
   skip.add(titan.id);
   skip.add(st.id);

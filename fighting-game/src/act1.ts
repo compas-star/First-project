@@ -11,7 +11,7 @@ import {
   storyNote,
 } from './career';
 import { addMood } from './life';
-import { story, main, heavy, npc, place, levelOf } from './story';
+import { story, main, heavy, npc, place, levelOf, giant, retune } from './story';
 import { MAP_BY_ID } from './maps';
 import { TV } from './arena';
 import { partsLeft, storyToll, DOW } from './city';
@@ -77,13 +77,14 @@ export function gus(c: Career, f: CareerFighter): CareerFighter {
 }
 export function kirpich(c: Career, f: CareerFighter): CareerFighter {
   const s = story(c);
-  return npc(c, s, 'a1kirpich', () => {
+  const make = () => {
     // A wall of a man, whatever ours weighs: the story fight is not a bout.
-    const m = heavy(f, 0.05, 'Кирпич «Стена» Кирпичёв', 'street', 'robot', 0.17);
+    const m = heavy(f, giant(f, 0.07, 112), 'Кирпич «Стена» Кирпичёв', 'street', 'robot', 0.17);
     m.height = 1.96;
     m.weight = 112;
     return m;
-  }, f);
+  };
+  return retune(npc(c, s, 'a1kirpich', make, f), f, make, 67 * giant(f, 0.07, 112) + 4);
 }
 /** «Железные кони» in the story: made at our level (the cup has its own, grown-up copies). */
 export function glush(c: Career, f: CareerFighter): CareerFighter {
@@ -94,12 +95,13 @@ export function glush(c: Career, f: CareerFighter): CareerFighter {
   }, f);
 }
 export function shatun(c: Career, f: CareerFighter): CareerFighter {
-  return npc(c, story(c), 'a1shatun', () => {
-    const m = heavy(f, 0.06, 'Шатун «Хозяин дороги» Громов', 'street', 'biker', 0.25);
+  const make = () => {
+    const m = heavy(f, giant(f, 0.07, 104), 'Шатун «Хозяин дороги» Громов', 'street', 'biker', 0.25);
     m.height = 1.88;
     m.weight = 104;
     return m;
-  }, f);
+  };
+  return retune(npc(c, story(c), 'a1shatun', make, f), f, make, 67 * giant(f, 0.07, 104) + 4);
 }
 function rusty(c: Career, f: CareerFighter): CareerFighter {
   return npc(c, story(c), 'a1rusty', () => heavy(f, -0.02, 'Ржавый «Бывший» Котельников', 'boxing', 'biker', 0.13), f);

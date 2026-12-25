@@ -3,7 +3,7 @@
 // view. `room()` tells the AI how far a point is from the nearest boundary, so
 // fighters stay off the ropes unless they are driven there.
 
-export type MapId = 'ring' | 'cage' | 'alley' | 'dojo' | 'roof' | 'void' | 'bar' | 'basement';
+export type MapId = 'ring' | 'cage' | 'alley' | 'dojo' | 'roof' | 'void' | 'bar' | 'basement' | 'sky';
 
 export interface MapDef {
   id: MapId;
@@ -34,7 +34,12 @@ export const MAPS: MapDef[] = [
   { id: 'void', name: 'Пустота', desc: 'Огромная площадка с ящиками, место для полубогов.', shape: 'circle', size: 13.5, edge: 'none', floorY: 0, outside: 'none', crates: true, start: 0 },
 ];
 
-export const MAP_BY_ID = Object.fromEntries(MAPS.map((m) => [m.id, m])) as Record<MapId, MapDef>;
+/** Places of the story only: not offered in the sandbox. */
+const STORY_MAPS: MapDef[] = [
+  { id: 'sky', name: 'Верхняя крыша', desc: 'Крыша выше облаков. Вещи здесь висят в воздухе.', shape: 'square', size: 5.5, edge: 'parapet', floorY: 0, outside: 'none', crates: false, start: 2.8 },
+];
+
+export const MAP_BY_ID = Object.fromEntries([...MAPS, ...STORY_MAPS].map((m) => [m.id, m])) as Record<MapId, MapDef>;
 
 /** Alley walls run along x at ±ALLEY_HALF; its ends are open. */
 export const ALLEY_HALF = 2.8;

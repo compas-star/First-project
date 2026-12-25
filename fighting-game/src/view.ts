@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Sound } from './sound';
 
 /** How loud the crowd is on each map. */
-const CROWD: Record<string, number> = { ring: 1, cage: 1, dojo: 0.35, roof: 0.5, alley: 0.45, void: 0, basement: 0 };
+const CROWD: Record<string, number> = { ring: 1, cage: 1, dojo: 0.35, roof: 0.5, alley: 0.45, void: 0, basement: 0, sky: 0.12 };
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { buildRig, rigNodes, type Rig } from './rig';

@@ -112,6 +112,19 @@ export function heavy(f: CareerFighter, d: number, name: string, disc: CareerFig
   return m;
 }
 
+/** Level a giant of `kg` loses for his weight: 35 kg more decided the fights by themselves (measured: 1 win of 19). */
+export const giant = (f: CareerFighter, d: number, kg: number): number => d - 0.0035 * Math.max(0, kg - f.weight);
+
+/** A stored man made too strong for ours: new stats, the same man (his record, habits and place in a draw stay). */
+export function retune(old: CareerFighter, f: CareerFighter, make: () => CareerFighter, over: number): CareerFighter {
+  if (rating(old) > rating(f) + over) {
+    const m = make();
+    old.stats = m.stats;
+    old.caps = m.caps;
+  }
+  return old;
+}
+
 /** Days the fighter is out (hurt, in a cell...); a booking in that time is dropped. */
 function away(c: Career, f: CareerFighter, days: number, what: string): string[] {
   const out: string[] = [];

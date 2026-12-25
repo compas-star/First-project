@@ -28,6 +28,11 @@ const COMBOS: Record<string, string> = {
 };
 
 export const EN: Record<string, string> = {
+  // Act 5: pieces glued together at run time.
+  'Столько раз свои вытянут тебя из-за края, и удар тяжелее': "That's how many times your people will pull you back over the edge, and your blows are heavier",
+  'Улетишь за край — никто не вытянет': 'Fly off the edge and nobody will pull you back',
+  'Кедр Орбитов': 'Cedar Orbitov',
+  'Друг за кадром': 'Friend off camera',
   'Припев': "Chorus",
   'За гуся': "For the goose",
   'Дополнительный раунд': "Extra round",

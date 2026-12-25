@@ -41,6 +41,7 @@ import {
 import { act1Notes, openNote, homeMap, callDue, callScene, callDone, trainTip, streetRep, act1Pay, watchLesson, basementLost, act, type A1Fight } from './act1';
 import { actCheck, actCard, actFilm, actSeen, actChoose, actFightDone, actGoal, forcedNow, sideList } from './acts';
 import { act2Fee, inSewer } from './act2';
+import { act5Act, act5Buttons } from './act5';
 import { act4Act, act4BrFight, act4Buttons, townList, COUNTRY_PRIZE } from './act4';
 import { memeOpen } from './memes';
 import { act3Act, act3BrFight, BK_PRIZE, CH_PRIZE } from './act3';
@@ -508,7 +509,7 @@ export class CareerUi {
         const kidBox = c.roster.some((x) => x.name.includes('Тимоха')) && kidNotes(c).length ? box(`🧒 Тимоха ${kidFeel(c)}`, kidNotes(c).slice(0, 14).map((x) => `${x.v > 0 ? '💚' : x.v < 0 ? '💔' : '✖'} ${x.text}`)) : '';
         const gl = gusLedger(c);
         const gusBox = gl.length ? box(`📒 Гусь ${gusFeel(c)}`, gl.map((x) => `${x.v > 0 ? '➕' : x.v < 0 ? '➖' : '•'} ${x.text}`)) : '';
-        const sums = ([1, 2, 3, 4] as const).filter((n) => [c.act1, c.act2, c.act3, c.act4][n - 1]?.done.includes('end')).map((n) => box(`Акт ${n}: твои решения`, decisions(c, n))).join('');
+        const sums = ([1, 2, 3, 4, 5] as const).filter((n) => [c.act1, c.act2, c.act3, c.act4, c.act5][n - 1]?.done.includes('end')).map((n) => box(`Акт ${n}: твои решения`, decisions(c, n))).join('');
         return `${head('Телевизор')}${card || '<div class="fnote">По телевизору ничего нового.</div>'}${kidBox}${gusBox}${recap}${sums}
           ${tape ? '<button type="button" data-act="a1tape">📼 Кассета Михалыча «Урок 1» · часть дня</button>' : ''}
           <div class="newsbox"><div class="h2">Новости боёв</div>${(c.news ?? []).slice(0, 4).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
@@ -1761,6 +1762,13 @@ export class CareerUi {
           if (no) return say(no);
           this.toast = 'Открылась история — карточка на главной';
           return this.go('home');
+        }
+        if (act5Buttons(c).some((x) => x.id === o)) {
+          const r5 = act5Act(c, o);
+          if (!r5.opened) return say(r5.lines[0]);
+          this.go('home');
+          this.sheet = 'tv';
+          return this.render();
         }
         if (o.startsWith('go_') || act4Buttons(c).some((x) => x.id === o)) {
           const r4 = act4Act(c, o);

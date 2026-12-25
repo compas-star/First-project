@@ -85,9 +85,9 @@ export function maskOf(c: Career, f: CareerFighter): CareerFighter {
   }, f);
 }
 /** The same man without the mask. */
-const danila = (c: Career, f: CareerFighter): CareerFighter => ({ ...maskOf(c, f), name: 'Данила', skin: 'sovboxer' });
+export const danila = (c: Career, f: CareerFighter): CareerFighter => ({ ...maskOf(c, f), name: 'Данила', skin: 'sovboxer' });
 /** The man who fights under our name in towns we have never seen. */
-function double(c: Career, f: CareerFighter): CareerFighter {
+export function double(c: Career, f: CareerFighter): CareerFighter {
   return npc(c, story(c), 'a4dbl', () => {
     const m = JSON.parse(JSON.stringify(f)) as CareerFighter;
     m.id = 'a4dbl';
@@ -282,7 +282,7 @@ function townFight(c: Career, a: Act4, f: CareerFighter, t: Town, o: Town['opts'
 // ---------- Who sold our story ----------
 
 type Leak = 'kid' | 'gus' | 'nik' | 'lis';
-const LEAKS: Leak[] = ['kid', 'gus', 'nik', 'lis'];
+export const LEAKS: Leak[] = ['kid', 'gus', 'nik', 'lis'];
 /** Whoever the player hurt the most talks to the television. */
 export function leakOf(c: Career): Leak {
   // Settled the moment the player answers him.

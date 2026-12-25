@@ -10,6 +10,7 @@ import { actCard, actChoose, actFightDone, actSeen, actFilm, actCheck } from '..
 import { act1Notes, openNote, act1Pay, callDue, callDone, callScene, type A1Fight } from '../src/act1';
 import { act2Fee } from '../src/act2';
 import { act3Buttons, act3Act, act3BrFight, act3Sides } from '../src/act3';
+import { act5Buttons, act5Act, cargo } from '../src/act5';
 import { act4Buttons, act4Act, act4BrFight, townList } from '../src/act4';
 import { memeOpen, memeSides } from '../src/memes';
 import { brCount } from '../src/bracket';
@@ -34,6 +35,10 @@ const outs: Record<string, number> = {};
 const sums: [number, number][] = [];
 const bonds: number[] = [];
 const own: Record<string, number> = {};
+// ACT5=1: the act that is still closed for the player.
+if (process.env.ACT5) (globalThis as { __act5?: boolean }).__act5 = true;
+const LAST = process.env.ACT5 ? 5 : 4;
+const act5s: string[] = [];
 const act4s: { e: string; wins: number; m: number; memes: number; leak: number; eve: number }[] = [];
 
 const pairs = new Map<string, string>();
@@ -84,7 +89,7 @@ function cards(c: Career): void {
     }
     const card = actCard(c);
     if (!card) return;
-    const act = c.memes?.pending === card.id ? 0 : c.act4 && !c.act4.done.includes('end') ? 4 : c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
+    const act = c.memes?.pending === card.id ? 0 : c.act5 && !c.act5.done.includes('end') ? 5 : c.act4 && !c.act4.done.includes('end') ? 4 : c.act3 && !c.act3.done.includes('end') ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : 1;
     const at = `${act}:${card.id}`;
     seen[at] = (seen[at] ?? 0) + 1;
     const own = card.play || c.act3?.flags.sideOpen || (act === 1 && /^(tp|v|j|w|r|s7)/.test(card.id));
@@ -129,9 +134,9 @@ for (let run = 0; run < RUNS; run++) {
   RUN = run;
   const c = newCareer();
   const strong = run % 3 !== 0;
-  for (let d = 0; d < 430 && !(c.act4?.ending && c.act4.done.includes('end')); d++) {
+  for (let d = 0; d < (LAST === 5 ? 520 : 430) && !(LAST === 5 ? c.act5?.ending && c.act5.done.includes('end') : c.act4?.ending && c.act4.done.includes('end')); d++) {
     c.incidents = [];
-    const an = c.act4 ? 4 : c.act3 ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : !c.act1?.ending ? 1 : 0;
+    const an = c.act5 ? 5 : c.act4 ? 4 : c.act3 ? 3 : c.act2 && !c.act2.done.includes('end') ? 2 : !c.act1?.ending ? 1 : 0;
     days[an] = (days[an] ?? 0) + 1;
     if (strong) for (const f of c.roster) for (const k of Object.keys(f.stats) as (keyof typeof f.stats)[]) f.stats[k] = f.caps[k];
     if (c.act1?.ending) ladder(c).stage = Math.max(ladder(c).stage, 2);
@@ -184,6 +189,14 @@ for (let run = 0; run < RUNS; run++) {
         cards(c);
       }
     }
+    if (c.act5) {
+      for (const x of act5Buttons(c)) text('5:кнопки', `> ${x.label}${x.no ? ` | ${x.no}` : ''}`);
+      for (const x of cargo(c).names) text('5:груз', x);
+      if (act5Buttons(c).some((x) => !x.no) && Math.random() < 0.6) {
+        for (const l of act5Act(c, 'lift').lines) text('5:лифт', l);
+        cards(c);
+      }
+    }
     if (c.act2 && !actCard(c) && Math.random() < 0.3) {
       const ms = memeSides(c).filter((x) => !x.no);
       for (const x of ms) text('0:дела', x.label);
@@ -203,6 +216,7 @@ for (let run = 0; run < RUNS; run++) {
     for (const x of c.world ?? []) (en(x.name), en(x.story));
   }
   const e = `${c.act1?.ending}/${c.act2?.ending}/${c.act3?.ending ?? '-'}/${c.act4?.ending ?? '-'}`;
+  if (c.act5) act5s.push([c.act5.ending ?? 'НЕ КОНЧИЛСЯ', c.act5.wins, `сил ${c.act5.powers.length}`, `груз ${cargo(c).n}`, `дней ${c.day - c.act5.start}`, c.act5.flags.name ? 'имя' : '-'].join('/'));
   if (c.act4) act4s.push({ e: c.act4.ending ?? 'НЕ КОНЧИЛСЯ', wins: c.act4.wins, m: c.act4.m ? c.act4.m - c.act4.start + 1 : 0, memes: c.memes?.done.length ?? 0, leak: c.act4.flags.leak, eve: c.act4.flags.eveBy ?? 0 });
   ends[e] = (ends[e] ?? 0) + 1;
   bonds.push(kidBond(c));
@@ -216,7 +230,8 @@ for (let run = 0; run < RUNS; run++) {
 console.log('endings', ends, 'softlocks', locks);
 console.log('cards seen', Object.entries(seen).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, n]) => `${k}×${n}`).join(' '));
 console.log('act 4', act4s.map((x) => Object.values(x).join('/')).join('  '), '(end/towns/draw day/memes/who sold/eve)');
-for (const act of [1, 2, 3, 4]) {
+if (LAST === 5) console.log('act 5', act5s.join('  '));
+for (const act of LAST === 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) {
   const d = pace.filter((x) => x.act === act);
   const gaps = d.slice(1).flatMap((x, i) => (x.run === d[i].run ? [x.day - d[i].day] : []));
   const combos: Record<string, number> = {};
@@ -226,7 +241,7 @@ for (const act of [1, 2, 3, 4]) {
 console.log('plays', plays);
 console.log('Гусь', gusEnds, gusSums.sort((x, y) => x - y).join(' '));
 if (DUMP) console.log(outs);
-console.log('summary lines (least per act)', [1, 2, 3, 4].map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
+console.log('summary lines (least per act)', (LAST === 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map((n) => Math.min(...sums.filter((x) => x[0] === n).map((x) => x[1]))).join(' '), '| Тимоха bond', bonds.sort((x, y) => x - y).join(' '), '| own', own);
 console.log(`broken texts: ${bad.size}`);
 for (const b of [...bad].slice(0, 60)) console.log('  ', b);
 if (DUMP) for (const [k, t] of [...texts].sort(([x], [y]) => (x < y ? -1 : 1))) console.log(`\n### ${k}\n${[...t].join('\n')}`);

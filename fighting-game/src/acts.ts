@@ -5,6 +5,7 @@ import { act1Card, act1Film, act1Seen, act1Choose, act1FightDone, act1Goal, act1
 import { act2Active, act2Card, act2Film, act2Seen, act2Choose, act2FightDone, act2Goal, act2Check } from './act2';
 import { act3Active, act3Card, act3Film, act3Seen, act3Choose, act3FightDone, act3Goal, act3Check, act3Buttons, act3Sides } from './act3';
 import { act4Active, act4Card, act4Film, act4Seen, act4Choose, act4FightDone, act4Goal, act4Check, act4Buttons } from './act4';
+import { act5Active, act5Card, act5Film, act5Seen, act5Choose, act5FightDone, act5Goal, act5Check, act5Buttons } from './act5';
 import { memeCard, memeFilm, memeSeen, memeChoose, memeFightDone, memeSides } from './memes';
 import { ambushFight, cup, cupNight, nightDay } from './clubs';
 import { main } from './story';
@@ -21,10 +22,11 @@ export function actCheck(c: Career): string[] {
   out.push(...act2Check(c));
   out.push(...act3Check(c));
   out.push(...act4Check(c));
+  out.push(...act5Check(c));
   return out;
 }
 
-const storyActCard = (c: Career): Act1Card | null => (act4Active(c) ? act4Card(c) : act3Active(c) ? act3Card(c) : act2Active(c) ? act2Card(c) : act1Card(c));
+const storyActCard = (c: Career): Act1Card | null => (act5Active(c) ? act5Card(c) : act4Active(c) ? act4Card(c) : act3Active(c) ? act3Card(c) : act2Active(c) ? act2Card(c) : act1Card(c));
 /** The side quest's card shows only while the story has nothing to say (one being played goes on). */
 const memeOn = (c: Career): boolean => !!c.memes?.pending && (c.play?.card === c.memes.pending || !storyActCard(c));
 const baseCard = (c: Career): Act1Card | null => (memeOn(c) ? memeCard(c) : storyActCard(c));
@@ -48,8 +50,8 @@ export function actCard(c: Career): Act1Card | null {
   }
   return { ...card, opts: card.opts.filter((o) => !o.hidden) };
 }
-export const actFilm = (c: Career): SceneSpec | null => (memeOn(c) ? memeFilm(c) : act4Active(c) ? act4Film(c) : act3Active(c) ? act3Film(c) : act2Active(c) ? act2Film(c) : act1Film(c));
-export const actSeen = (c: Career): void => (memeOn(c) ? memeSeen(c) : act4Active(c) ? act4Seen(c) : act3Active(c) ? act3Seen(c) : act2Active(c) ? act2Seen(c) : act1Seen(c));
+export const actFilm = (c: Career): SceneSpec | null => (memeOn(c) ? memeFilm(c) : act5Active(c) ? act5Film(c) : act4Active(c) ? act4Film(c) : act3Active(c) ? act3Film(c) : act2Active(c) ? act2Film(c) : act1Film(c));
+export const actSeen = (c: Career): void => (memeOn(c) ? memeSeen(c) : act5Active(c) ? act5Seen(c) : act4Active(c) ? act4Seen(c) : act3Active(c) ? act3Seen(c) : act2Active(c) ? act2Seen(c) : act1Seen(c));
 
 export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1Fight; scene?: SceneSpec } {
   kidNotes(c);
@@ -74,7 +76,13 @@ export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1
     return { lines: [] };
   }
   if (silly) return memeChoose(c, opt);
-  if (act4Active(c)) return act4Choose(c, opt);
+  if (act5Active(c)) return act5Choose(c, opt);
+  if (act4Active(c)) {
+    const r = act4Choose(c, opt);
+    // Closing act 4's last card starts act 5.
+    if (act5Check(c).length) save(c);
+    return r;
+  }
   if (act3Active(c)) {
     const r = act3Choose(c, opt);
     // Closing act 3's last card starts act 4.
@@ -95,7 +103,7 @@ export function actChoose(c: Career, opt: string): { lines: string[]; fight?: A1
 
 export function actFightDone(c: Career, f: CareerFighter, fight: A1Fight, r: FightResult): { lines: string[]; scene?: SceneSpec; robbed?: boolean } {
   if (fight.meme) return memeFightDone(c, f, fight, r);
-  return act4Active(c) ? act4FightDone(c, f, fight, r) : act3Active(c) ? act3FightDone(c, f, fight, r) : act2Active(c) ? act2FightDone(c, f, fight, r) : act1FightDone(c, f, fight, r);
+  return act5Active(c) ? act5FightDone(c, f, fight, r) : act4Active(c) ? act4FightDone(c, f, fight, r) : act3Active(c) ? act3FightDone(c, f, fight, r) : act2Active(c) ? act2FightDone(c, f, fight, r) : act1FightDone(c, f, fight, r);
 }
 
 type Goal = { text: string; debt: number; left: number; fee?: number; btns?: { id: string; label: string; no: string | null }[] };
@@ -110,6 +118,10 @@ export function actGoal(c: Career): Goal | null {
 }
 
 function mainGoal(c: Career): { text: string; debt: number; left: number; fee?: number; btns?: { id: string; label: string; no: string | null }[] } | null {
+  if (act5Active(c)) {
+    const g = act5Goal(c);
+    return g && { ...g, btns: act5Buttons(c) };
+  }
   if (act4Active(c)) {
     const g = act4Goal(c);
     return g && { ...g, btns: act4Buttons(c) };
@@ -119,6 +131,7 @@ function mainGoal(c: Career): { text: string; debt: number; left: number; fee?: 
     return g && { ...g, btns: act3Buttons(c) };
   }
   if (act2Active(c)) return act2Goal(c);
+  if (c.act5?.ending) return { text: 'История рассказана. Дальше — мировой титул', debt: 0, left: -1 };
   if (c.act4?.ending) return { text: 'Дальше — мировой титул. Сюжет ещё продолжится', debt: 0, left: -1 };
   const g = act1Goal(c);
   if (g || c.act2 || !c.act1?.ending) return g;

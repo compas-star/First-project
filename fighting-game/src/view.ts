@@ -68,6 +68,8 @@ export type Figure = 'comic' | 'shadow' | 'absolver';
 class FighterView {
   rig: Rig;
   nodes: THREE.Object3D[];
+  /** Height above the floor in a scene (Fighter.lift, eased); null = not placed yet. */
+  up: number | null = null;
   ghosts: { root: THREE.Object3D; nodes: THREE.Object3D[]; mat: THREE.MeshBasicMaterial; age: number }[] = [];
   ghostTimer = 0;
   /** Bare skin: it gets a sweaty shine as he tires. */
@@ -942,6 +944,12 @@ export class View {
 
     for (const fv of this.fighters) fv.update(realDt, fv.f.body * viewScale);
     this.fighters.forEach((fv, i) => {
+      // Hanging in the air in a scene: rises and sinks slowly, never quite still.
+      // (syncRig puts the root back to the floor every frame, so the height is kept here.)
+      const up = fv.f.lift;
+      const to = up ? up + 0.04 * Math.sin(this.clockT * 1.7 + i * 2) : 0;
+      fv.up = fv.up === null ? to : THREE.MathUtils.lerp(fv.up, to, 1 - Math.exp(-realDt * 4));
+      if (fv.up > 0.002) fv.rig.root.position.y = fv.up;
       if (!this.hidden[i]) return;
       fv.rig.root.visible = false;
       fv.ring.visible = fv.mark.visible = false;

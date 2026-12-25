@@ -50,6 +50,8 @@ export interface Rules {
   /** Pull of the earth on whoever has lost his feet and on crates (1 = as usual): act 5's weak places.
    * A man standing is not touched, or his balance would go. */
   gravity?: number;
+  /** How many times each man is pulled back when he flies over the edge (act 5: those who remember him). */
+  held?: [number, number];
 }
 
 /** A checked kick: share of the blow that comes back into the kicker's own leg. */
@@ -388,6 +390,10 @@ export class Fighter {
   /** +1 lying on the back (chest up), -1 face down. */
   faceUp = 0;
   getupFromY = 0;
+  /** Metres he hangs above the floor in a scene (seen only, the body stands as always). */
+  lift = 0;
+  /** Pulls back from over the edge used up (Rules.held). */
+  heldN = 0;
   /** Gravity on his body now (Rules.gravity while he is off his feet). */
   pull = 1;
   walkPhase = 0;
@@ -2077,6 +2083,12 @@ export class Sim {
         return;
       }
     }
+    if ((p.y < -2 || fellOut) && !f.out && f.state !== 'ko' && this.rules.held && f.heldN < this.rules.held[f.team]) {
+      f.heldN++;
+      this.backInside(f);
+      this.moment('СВОИ ДЕРЖАТ!', f);
+      return;
+    }
     if ((p.y < -2 || fellOut) && !f.out) {
       f.out = true;
       this.knockDown(f, '');
@@ -2750,7 +2762,8 @@ export class Sim {
     if (dist < R && e.state !== 'ko') {
       const fall = 1 - dist / R;
       const stone = e.has('stone');
-      const dv = (2.5 + 2.5 * k) * fall * (stone ? 0.6 : 1);
+      // Where things weigh less the same push would send him off the roof every time.
+      const dv = (2.5 + 2.5 * k) * fall * (stone ? 0.6 : 1) * (this.rules.gravity === undefined ? 1 : 0.72);
       const out = tmpA.subVectors(e.pos, f.pos).setY(0).normalize();
       for (const p of e.rag.parts) {
         p.body.applyImpulse({ x: out.x * p.mass * dv * 0.8, y: p.mass * dv * 0.6, z: out.z * p.mass * dv * 0.8 }, true);

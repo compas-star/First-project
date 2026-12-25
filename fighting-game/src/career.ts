@@ -17,6 +17,8 @@ import { act1Day, type Act1 } from './act1';
 import { act2Day, type Act2 } from './act2';
 import { act3Day, type Act3 } from './act3';
 import { act4Day, type Act4 } from './act4';
+import { act5Day, type Act5 } from './act5';
+import type { PowerId } from './powers';
 import { memeDay, type Memes } from './memes';
 import type { KidNote } from './memory';
 import type { Own } from './own';
@@ -70,6 +72,8 @@ export interface CareerFighter {
   hangover?: number;
   /** A look of his own instead of his style's (a bouncer in a leather jacket). */
   skin?: SkinId;
+  /** Powers of a man of the upper league (act 5). */
+  powers?: PowerId[];
   /** Sharpness 0..100: kept up by training (even at his ceiling), lost on days off. */
   tonus?: number;
   /** Hands and legs worked on in the gym, 0..1 (see craftMoves). */
@@ -193,6 +197,8 @@ export interface Career {
   act3?: Act3;
   /** Act 4 of the main story (act4.ts). */
   act4?: Act4;
+  /** Act 5 of the main story (act5.ts). */
+  act5?: Act5;
   /** The silly side quests (memes.ts). */
   memes?: Memes;
   /** Food bought to take away (city.ts `pantryOf`): eaten anywhere from the quick bar. */
@@ -380,7 +386,7 @@ export function toParams(f: CareerFighter, team: 0 | 1, angry = false): FighterP
     cardio: f.stats.cardio,
     discipline: f.discipline,
     grappling: 0,
-    powers: [],
+    powers: [...(f.powers ?? [])],
   };
   if (f.skin) p.skin = f.skin;
   // Sharp or rusty: a fighter who keeps training is a bit quicker, harder and fresher.
@@ -779,6 +785,7 @@ function endDay(c: Career): string[] {
   out.push(...act2Day(c));
   out.push(...act3Day(c));
   out.push(...act4Day(c));
+  out.push(...act5Day(c));
   out.push(...memeDay(c));
   out.push(...cupDay(c));
   out.unshift(`— ${dayName(c.day)}, ${weekday(c.day)} —`);

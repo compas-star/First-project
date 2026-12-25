@@ -28,6 +28,8 @@ export interface Cut {
   hide?: [boolean, boolean];
   /** A third man standing by (Кирпич behind Гусь): where he stands, given the two. */
   extra?: { p: FighterParams; place: (s: Sim) => { at: THREE.Vector3; facing: number } };
+  /** Metres each hangs above the floor from the start (act 5). */
+  lift?: [number, number];
   /** Once the scene is built (knock one down, put on a belt...). */
   start?: (s: Sim) => void;
   beats: { at: number; run: (s: Sim, fx: CutFx) => void }[];
@@ -53,7 +55,7 @@ const tgt = new THREE.Vector3();
 
 function head(f: Fighter, out: THREE.Vector3): THREE.Vector3 {
   const p = f.rag.byName.head.body.translation();
-  return out.set(p.x, p.y + 0.12 * f.scale, p.z);
+  return out.set(p.x, p.y + 0.12 * f.scale + f.lift, p.z);
 }
 
 /** The line between them (a -> b), the side across it, their middle. */
@@ -297,6 +299,8 @@ export interface SceneSpec {
   names?: { extra?: string; tv?: string };
   start?: (s: Sim) => void;
   lines: SceneLine[];
+  /** Metres each hangs above the floor from the start (act 5); a line's act can change `Fighter.lift`. */
+  lift?: [number, number];
   /** A flashback: played as an old worn tape. */
   vhs?: boolean;
   /** The scene that follows right after this one (a flashback is several short scenes). */
@@ -327,7 +331,7 @@ export function storyCut(spec: SceneSpec, tv: { pos: THREE.Vector3; facing: THRE
     return { at, facing: Math.atan2(-away.x, -away.z) };
   };
   return {
-    map: spec.map, a: spec.a, b: spec.b, dur: t + 0.3, dist: spec.dist, lines, beats, hide: spec.hide, start: spec.start, vhs: spec.vhs,
+    map: spec.map, a: spec.a, b: spec.b, dur: t + 0.3, dist: spec.dist, lines, beats, hide: spec.hide, start: spec.start, vhs: spec.vhs, lift: spec.lift,
     extra: spec.extra ? { p: spec.extra.p, place: behind } : undefined,
     cam: (time, cam, s) => {
       const sp = spans.find((x) => time >= x.t0 && time < x.t1) ?? spans[spans.length - 1];
